@@ -1,0 +1,416 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0f3b5f">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="غياب عمار بن ياسر">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon.png">
+<title>إعدادية عمار بن ياسر | تسجيل الغياب</title>
+<style>
+:root{
+  --p:#0f3b5f;--p2:#1d6fa5;--gold:#c9a227;--bg:#eef2f6;--card:#fff;--ink:#1d2733;--muted:#6b7785;
+  --red:#d32f2f;--red-bg:#fdecec;--green:#2e7d32;--green-bg:#e8f5e9;--line:#e3e8ee;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0}
+body{font-family:"Segoe UI",Tahoma,system-ui,-apple-system,sans-serif;background:var(--bg);color:var(--ink);min-height:100vh}
+button{font-family:inherit;cursor:pointer}
+.hidden{display:none!important}
+
+/* ===== الترويسة ===== */
+header{background:linear-gradient(135deg,var(--p),var(--p2));color:#fff;padding:14px 16px 18px;padding-top:calc(14px + env(safe-area-inset-top));
+  position:sticky;top:0;z-index:20;box-shadow:0 4px 14px #0f3b5f40;border-radius:0 0 18px 18px}
+.hrow{display:flex;align-items:center;gap:12px;max-width:680px;margin:auto}
+.logo{width:46px;height:46px;border-radius:14px;background:#ffffff1f;border:1.5px solid #ffffff55;display:grid;place-items:center;flex:none}
+.logo svg{width:28px;height:28px}
+.htxt{flex:1;min-width:0}
+.htxt h1{margin:0;font-size:18px;font-weight:800;letter-spacing:.2px}
+.htxt p{margin:2px 0 0;font-size:12.5px;opacity:.85}
+#net{font-size:12px;padding:5px 10px;border-radius:20px;background:#ffffff26;display:flex;align-items:center;gap:6px;white-space:nowrap}
+#net i{width:8px;height:8px;border-radius:50%;background:#7CFC9A;display:inline-block}
+#net.off i{background:#ffb74d}
+
+main{padding:14px 12px;max-width:680px;margin:auto;padding-bottom:120px}
+.card{background:var(--card);border-radius:16px;padding:14px;margin-bottom:12px;box-shadow:0 1px 3px #0000000d,0 4px 14px #0f3b5f0a}
+.ctitle{display:flex;align-items:center;gap:8px;font-weight:700;font-size:15px;margin:0 0 6px}
+.ctitle .n{width:24px;height:24px;border-radius:8px;background:#e7f0f8;color:var(--p2);display:grid;place-items:center;font-size:13px}
+
+/* ===== الترحيب ===== */
+.welcome{background:linear-gradient(135deg,#fff,#f6f9fc);border:1px solid var(--line);position:relative;overflow:hidden}
+.welcome:after{content:"";position:absolute;left:-30px;top:-30px;width:120px;height:120px;border-radius:50%;background:radial-gradient(#c9a22722,transparent 70%)}
+.welcome h2{margin:0;font-size:18px}
+.welcome .d{color:var(--muted);font-size:13px;margin-top:4px}
+.stats{display:flex;gap:8px;margin-top:12px}
+.stat{flex:1;background:#f3f6fa;border-radius:12px;padding:8px;text-align:center}
+.stat b{display:block;font-size:20px;color:var(--p)}
+.stat span{font-size:11.5px;color:var(--muted)}
+
+label{display:block;font-size:12.5px;color:var(--muted);margin:10px 0 5px;font-weight:600}
+select,input{width:100%;font-size:16px;padding:11px 12px;border:1.5px solid var(--line);border-radius:11px;background:#fbfcfe;color:var(--ink);font-family:inherit;outline:none;transition:.15s}
+select:focus,input:focus{border-color:var(--p2);background:#fff;box-shadow:0 0 0 3px #1d6fa522}
+.row{display:flex;gap:10px}.row>div{flex:1;min-width:0}
+.periods{display:grid;grid-template-columns:repeat(6,1fr);gap:6px}
+.periods button{padding:11px 0;font-size:16px;font-weight:700;border:1.5px solid var(--line);border-radius:11px;background:#fbfcfe;color:var(--ink);position:relative;transition:.15s}
+.periods button.on{background:var(--p2);color:#fff;border-color:var(--p2);box-shadow:0 3px 10px #1d6fa555}
+.periods button.done:after{content:"✓";position:absolute;top:-6px;left:-4px;background:var(--green);color:#fff;font-size:10px;width:16px;height:16px;border-radius:50%;display:grid;place-items:center}
+.warn{background:#fff8e1;border:1px solid #ffe08a;padding:9px 11px;border-radius:10px;font-size:13px;margin-top:10px}
+
+/* ===== قائمة الطلاب ===== */
+.lhead{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.chips{display:flex;gap:6px}
+.chip{font-size:12.5px;padding:5px 10px;border-radius:20px;font-weight:700}
+.chip.g{background:var(--green-bg);color:var(--green)}.chip.r{background:var(--red-bg);color:var(--red)}
+.tools{display:flex;gap:8px;margin:10px 0 4px}
+.tools input{flex:1;padding:9px 12px;font-size:15px}
+.tools button{border:0;background:#eef3f8;color:var(--p);border-radius:10px;padding:0 12px;font-size:13px;font-weight:700;white-space:nowrap}
+.stu{display:flex;align-items:center;gap:10px;padding:10px 6px;border-bottom:1px solid #f0f3f6;user-select:none;cursor:pointer;border-radius:10px;transition:background .12s}
+.stu:last-child{border-bottom:0}
+.stu:active{transform:scale(.995)}
+.num{width:26px;color:var(--muted);font-size:12px;text-align:center;flex:none}
+.av{width:34px;height:34px;border-radius:50%;background:#e7f0f8;color:var(--p2);display:grid;place-items:center;font-weight:800;font-size:14px;flex:none}
+.nm{flex:1;font-size:15px}
+.tag{font-size:12.5px;padding:5px 11px;border-radius:14px;background:var(--green-bg);color:var(--green);font-weight:700;flex:none}
+.stu.abs{background:var(--red-bg)}
+.stu.abs .av{background:var(--red);color:#fff}
+.stu.abs .tag{background:var(--red);color:#fff}
+.empty{color:var(--muted);text-align:center;padding:20px 0;font-size:14px}
+
+/* ===== سجل اليوم والمزامنة ===== */
+.today-list{font-size:13.5px}
+.tl{display:flex;justify-content:space-between;padding:7px 0;border-bottom:1px dashed var(--line)}
+.tl:last-child{border:0}
+.tl .s{font-size:12px;font-weight:700}
+.tl .s.ok{color:var(--green)}.tl .s.wait{color:#e08a00}
+.sync{display:flex;justify-content:space-between;align-items:center;font-size:13.5px;margin-bottom:10px}
+.btn{width:100%;padding:14px;font-size:16.5px;border:0;border-radius:13px;background:linear-gradient(135deg,var(--p),var(--p2));color:#fff;font-weight:800;box-shadow:0 4px 14px #0f3b5f40}
+.btn.sec{background:#eef3f8;color:var(--p);box-shadow:none;font-size:14.5px;padding:12px}
+.btns{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.bar{position:fixed;bottom:0;left:0;right:0;background:#ffffffee;backdrop-filter:blur(8px);padding:10px 12px calc(10px + env(safe-area-inset-bottom));box-shadow:0 -4px 14px #0000001a;z-index:15}
+.bar .in{max-width:680px;margin:auto}
+
+footer{text-align:center;color:var(--muted);font-size:12.5px;padding:8px 0 4px;line-height:1.8}
+footer b{color:var(--p)}
+footer .heart{color:var(--gold)}
+
+/* ===== النوافذ ===== */
+.overlay{position:fixed;inset:0;background:#0f2233aa;z-index:50;display:flex;align-items:flex-end;justify-content:center;animation:fade .2s}
+.sheet{background:#fff;width:100%;max-width:520px;border-radius:22px 22px 0 0;padding:20px 16px calc(16px + env(safe-area-inset-bottom));animation:up .25s ease-out;max-height:85vh;overflow:auto}
+.sheet h3{margin:0 0 6px;font-size:18px}
+.sheet .meta{color:var(--muted);font-size:13.5px;margin-bottom:12px}
+.sheet ul{margin:0 0 14px;padding:0 18px;max-height:40vh;overflow:auto}
+.sheet li{padding:3px 0;color:var(--red);font-weight:600}
+.sheet .all{background:var(--green-bg);color:var(--green);padding:12px;border-radius:12px;text-align:center;font-weight:700;margin-bottom:14px}
+@keyframes up{from{transform:translateY(100%)}to{transform:none}}
+@keyframes fade{from{opacity:0}to{opacity:1}}
+
+/* شاشة الترحيب الأولى */
+#splash{position:fixed;inset:0;z-index:60;background:linear-gradient(160deg,var(--p),var(--p2));color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:30px;transition:opacity .5s}
+#splash .big{width:96px;height:96px;border-radius:28px;background:#ffffff1f;border:2px solid #ffffff66;display:grid;place-items:center;margin-bottom:18px;animation:pop .6s ease-out}
+#splash .big svg{width:56px;height:56px}
+#splash h1{margin:0 0 6px;font-size:26px}
+#splash .g{font-size:17px;opacity:.95;margin-bottom:4px}
+#splash small{opacity:.75;margin-top:26px;font-size:12.5px}
+@keyframes pop{0%{transform:scale(.6);opacity:0}100%{transform:none;opacity:1}}
+
+#toast{position:fixed;top:calc(84px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);background:#1d2733;color:#fff;padding:11px 18px;border-radius:24px;font-size:14px;display:none;z-index:70;box-shadow:0 6px 20px #0004;max-width:90vw;text-align:center}
+.okanim{font-size:54px;text-align:center;animation:pop .4s}
+</style>
+</head>
+<body>
+
+<div id="splash">
+  <div class="big"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M22 10L12 5 2 10l10 5 10-5z"/><path d="M6 12v5c3 2 9 2 12 0v-5"/></svg></div>
+  <h1>إعدادية عمار بن ياسر</h1>
+  <div class="g" id="splashGreet">أهلاً وسهلاً بكم</div>
+  <div style="opacity:.85">نظام تسجيل الغياب الإلكتروني</div>
+  <small>برمجة الأستاذ زياد جلال</small>
+</div>
+
+<header>
+  <div class="hrow">
+    <div class="logo"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M22 10L12 5 2 10l10 5 10-5z"/><path d="M6 12v5c3 2 9 2 12 0v-5"/></svg></div>
+    <div class="htxt"><h1>إعدادية عمار بن ياسر</h1><p>نظام تسجيل الغياب</p></div>
+    <span id="net"><i></i><span>…</span></span>
+  </div>
+</header>
+
+<main>
+  <!-- الإعداد لأول مرة -->
+  <section id="setup" class="card hidden">
+    <div class="ctitle">👋 أهلاً بك في نظام الغياب</div>
+    <p style="margin:0;color:var(--muted);font-size:13.5px">إعداد لمرة واحدة فقط. يحتاج إنترنت هذه المرة لتحميل أسماء الطلاب.</p>
+    <label>رابط المدرسة (من الإدارة)</label><input id="api" dir="ltr" placeholder="https://script.google.com/macros/s/.../exec">
+    <label>رمز المدرسة</label><input id="pin" type="password" autocomplete="off">
+    <label>اسم المدرس</label><input id="tname" placeholder="مثال: محمد علي">
+    <div style="height:14px"></div>
+    <button class="btn" onclick="doSetup()">دخول وتحميل الطلاب</button>
+  </section>
+
+  <section id="form" class="hidden">
+    <!-- الترحيب -->
+    <div class="card welcome">
+      <h2 id="greet"></h2>
+      <div class="d" id="todayTxt"></div>
+      <div class="stats">
+        <div class="stat"><b id="stPeriods">0</b><span>حصص سجلتها اليوم</span></div>
+        <div class="stat"><b id="stAbs">0</b><span>غيابات اليوم</span></div>
+        <div class="stat"><b id="pending">0</b><span>بانتظار الإرسال</span></div>
+      </div>
+    </div>
+
+    <!-- اختيار الحصة -->
+    <div class="card">
+      <div class="ctitle"><span class="n">١</span> اختر الحصة</div>
+      <div class="row">
+        <div><label>التاريخ</label><input type="date" id="date" onchange="markDone();checkDup()"></div>
+        <div><label>المادة</label><select id="subject"></select></div>
+      </div>
+      <div class="row">
+        <div><label>الصف</label><select id="grade" onchange="fillSections()"></select></div>
+        <div><label>الشعبة</label><select id="section" onchange="renderStudents()"></select></div>
+      </div>
+      <label>رقم الحصة</label><div class="periods" id="periods"></div>
+      <div id="dup" class="warn hidden">⚠️ هذه الحصة مسجّلة سابقاً لهذه الشعبة. الحفظ سيستبدل التسجيل القديم.</div>
+    </div>
+
+    <!-- الطلاب -->
+    <div class="card">
+      <div class="lhead">
+        <div class="ctitle" style="margin:0"><span class="n">٢</span> أشّر على الغائبين</div>
+        <div class="chips"><span class="chip g" id="cP">حاضر 0</span><span class="chip r" id="cA">غائب 0</span></div>
+      </div>
+      <div class="tools">
+        <input id="q" placeholder="🔍 ابحث عن طالب" oninput="filterList()">
+        <button onclick="clearAbs()">الكل حاضر</button>
+      </div>
+      <div id="list"></div>
+    </div>
+
+    <!-- سجل اليوم والمزامنة -->
+    <div class="card">
+      <div class="ctitle">📋 تسجيلاتي اليوم</div>
+      <div class="today-list" id="todayList"></div>
+    </div>
+
+    <div class="card">
+      <div class="sync"><span id="last" style="color:var(--muted)"></span></div>
+      <div class="btns">
+        <button class="btn sec" onclick="sync(true)">🔄 مزامنة الآن</button>
+        <button class="btn sec" onclick="loadData(true)">👥 تحديث الطلاب</button>
+      </div>
+      <button class="btn sec" style="margin-top:8px;width:100%" onclick="resetApp()">⚙️ تغيير الإعدادات</button>
+    </div>
+  </section>
+
+  <footer>
+    إعدادية عمار بن ياسر — نظام الغياب الإلكتروني<br>
+    برمجة <b>الأستاذ زياد جلال</b> <span class="heart">♥</span>
+  </footer>
+</main>
+
+<div class="bar hidden" id="bar"><div class="in"><button class="btn" id="saveBtn" onclick="askSave()">حفظ الغياب</button></div></div>
+<div id="toast"></div>
+<div id="modal"></div>
+
+<script>
+const $ = id => document.getElementById(id);
+const LS = {
+  get(k, d){ try{ const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; }catch(e){ return d; } },
+  set(k, v){ try{ localStorage.setItem(k, JSON.stringify(v)); }catch(e){ toast('تعذر الحفظ على الجهاز'); } }
+};
+let cfg = LS.get('cfg', null), data = LS.get('data', null), period = null, absent = new Set();
+const AR_DAYS = ['الأحد','الاثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت'];
+const AR_MONTHS = ['كانون الثاني','شباط','آذار','نيسان','أيار','حزيران','تموز','آب','أيلول','تشرين الأول','تشرين الثاني','كانون الأول'];
+
+function toast(m){ const t=$('toast'); t.textContent=m; t.style.display='block'; clearTimeout(t._h); t._h=setTimeout(()=>t.style.display='none',2600); }
+function today(){ const d=new Date(); d.setMinutes(d.getMinutes()-d.getTimezoneOffset()); return d.toISOString().slice(0,10); }
+function nowStamp(){ const d=new Date(), z=n=>String(n).padStart(2,'0'); return today()+' '+z(d.getHours())+':'+z(d.getMinutes()); }
+function uid(){ return 'S'+Date.now().toString(36)+Math.random().toString(36).slice(2,7); }
+function esc(s){ return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+function greeting(){ const h=new Date().getHours(); return h < 12 ? 'صباح الخير' : 'مساء الخير'; }
+function arDate(){ const d=new Date(); return `${AR_DAYS[d.getDay()]} ${d.getDate()} ${AR_MONTHS[d.getMonth()]} ${d.getFullYear()}`; }
+function updNet(){ const on=navigator.onLine; $('net').classList.toggle('off',!on); $('net').querySelector('span').textContent = on ? 'متصل' : 'بدون إنترنت'; }
+
+async function api(method, payload){
+  if (method === 'GET'){
+    const r = await fetch(cfg.api + '?pin=' + encodeURIComponent(cfg.pin));
+    return r.json();
+  }
+  const r = await fetch(cfg.api, { method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'}, body: JSON.stringify(payload) });
+  return r.json();
+}
+
+async function doSetup(){
+  let api_ = $('api').value.trim().split('?')[0];
+  const pin = $('pin').value.trim(), tname = $('tname').value.trim();
+  if (!api_ || !pin || !tname) return toast('املأ كل الحقول');
+  cfg = { api: api_, pin, tname }; LS.set('cfg', cfg);
+  if (await loadData(true)){ showSplash(); start(); } else { cfg = null; localStorage.removeItem('cfg'); }
+}
+
+async function loadData(show){
+  if (!navigator.onLine){ show && toast('يحتاج إنترنت'); return false; }
+  try{
+    const res = await api('GET');
+    if (!res.ok){ toast(res.error || 'خطأ'); return false; }
+    data = res; LS.set('data', data);
+    show && toast('تم تحميل ' + data.students.length + ' طالب ✔');
+    if (!$('form').classList.contains('hidden')) initForm();
+    return true;
+  }catch(e){ show && toast('تعذر الاتصال بالرابط'); return false; }
+}
+
+function showSplash(){
+  const s = $('splash');
+  $('splashGreet').textContent = cfg ? `${greeting()} أستاذ ${cfg.tname} 🌷` : 'أهلاً وسهلاً بكم';
+  s.style.display = 'flex'; s.style.opacity = 1;
+  setTimeout(() => { s.style.opacity = 0; setTimeout(() => s.style.display = 'none', 500); }, 1700);
+}
+
+function start(){
+  $('setup').classList.add('hidden'); $('form').classList.remove('hidden'); $('bar').classList.remove('hidden');
+  $('greet').textContent = `${greeting()} أستاذ ${cfg.tname} 👋`;
+  $('todayTxt').textContent = arDate();
+  initForm(); updPending(); renderToday(); sync(false);
+}
+
+function initForm(){
+  $('date').value = $('date').value || today();
+  const grades = [...new Set(data.sections.map(s => s.grade))];
+  const g = $('grade').value || LS.get('lastGrade','');
+  $('grade').innerHTML = grades.map(x => `<option>${esc(x)}</option>`).join('');
+  if (grades.includes(g)) $('grade').value = g;
+  $('subject').innerHTML = data.subjects.map(x => `<option>${esc(x)}</option>`).join('');
+  const last = LS.get('lastSubject', ''); if (data.subjects.includes(last)) $('subject').value = last;
+  $('periods').innerHTML = Array.from({length: data.periods}, (_, i) => `<button onclick="setPeriod(${i+1})" id="p${i+1}">${i+1}</button>`).join('');
+  fillSections(true);
+}
+function fillSections(first){
+  const secs = data.sections.filter(s => s.grade === $('grade').value).map(s => s.section);
+  $('section').innerHTML = secs.map(x => `<option>${esc(x)}</option>`).join('');
+  const ls = LS.get('lastSection',''); if (first && secs.includes(ls)) $('section').value = ls;
+  renderStudents();
+}
+function setPeriod(p){ period = p; document.querySelectorAll('.periods button').forEach(b => b.classList.toggle('on', b.id === 'p'+p)); checkDup(); }
+function key(){ return [$('date').value, $('grade').value, $('section').value, period].join('|'); }
+function checkDup(){ $('dup').classList.toggle('hidden', !(period && LS.get('done', {})[key()])); }
+function markDone(){
+  const done = LS.get('done', {}), base = [$('date').value, $('grade').value, $('section').value].join('|');
+  document.querySelectorAll('.periods button').forEach((b, i) => b.classList.toggle('done', !!done[base + '|' + (i+1)]));
+}
+
+function renderStudents(){
+  absent = new Set(); $('q').value = '';
+  const list = data.students.filter(s => s.grade === $('grade').value && s.section === $('section').value)
+                            .sort((a, b) => String(a.name).localeCompare(String(b.name), 'ar'));
+  $('list').innerHTML = list.length ? list.map((s, i) =>
+    `<div class="stu" data-id="${esc(s.id)}" data-name="${esc(s.name)}" onclick="toggle(this)">
+       <span class="num">${i+1}</span><span class="av">${esc(String(s.name).trim().charAt(0))}</span>
+       <span class="nm">${esc(s.name)}</span><span class="tag">حاضر</span></div>`).join('')
+    : '<div class="empty">لا يوجد طلاب في هذه الشعبة</div>';
+  $('list').dataset.total = list.length;
+  updCount(); checkDup(); markDone();
+}
+function filterList(){
+  const q = $('q').value.trim();
+  document.querySelectorAll('.stu').forEach(el => el.classList.toggle('hidden', q && !el.dataset.name.includes(q)));
+}
+function toggle(el){
+  const id = el.dataset.id;
+  absent.has(id) ? absent.delete(id) : absent.add(id);
+  el.classList.toggle('abs'); el.querySelector('.tag').textContent = absent.has(id) ? 'غائب' : 'حاضر';
+  if (navigator.vibrate) navigator.vibrate(15);
+  updCount();
+}
+function clearAbs(){ absent = new Set(); document.querySelectorAll('.stu.abs').forEach(el => { el.classList.remove('abs'); el.querySelector('.tag').textContent='حاضر'; }); updCount(); }
+function updCount(){
+  const t = +$('list').dataset.total || 0;
+  $('cP').textContent = 'حاضر ' + (t - absent.size); $('cA').textContent = 'غائب ' + absent.size;
+  $('saveBtn').textContent = absent.size ? `حفظ الغياب (${absent.size} غائب)` : 'حفظ — الكل حاضر';
+}
+
+/* ===== تأكيد الحفظ ===== */
+function closeModal(){ $('modal').innerHTML = ''; }
+function askSave(){
+  if (!period) return toast('اختر رقم الحصة أولاً');
+  if (!$('section').value) return toast('اختر الشعبة');
+  const names = [...document.querySelectorAll('.stu.abs')].map(el => el.dataset.name);
+  $('modal').innerHTML = `<div class="overlay" onclick="if(event.target===this)closeModal()"><div class="sheet">
+    <h3>تأكيد تسجيل الغياب</h3>
+    <div class="meta">${esc($('grade').value)} / ${esc($('section').value)} — الحصة ${period} — ${esc($('subject').value)}</div>
+    ${names.length ? `<div style="font-weight:700;margin-bottom:6px">الغائبون (${names.length}):</div><ul>${names.map(n=>`<li>${esc(n)}</li>`).join('')}</ul>`
+                   : `<div class="all">✔ جميع الطلاب حاضرون</div>`}
+    <div class="btns"><button class="btn sec" onclick="closeModal()">رجوع</button><button class="btn" onclick="save()">تأكيد الحفظ</button></div>
+  </div></div>`;
+}
+function save(){
+  const s = { id: uid(), date: $('date').value, grade: $('grade').value, section: $('section').value,
+              period, subject: $('subject').value, teacher: cfg.tname, absent: [...absent], recordedAt: nowStamp() };
+  const k = key();
+  const q = LS.get('queue', []).filter(x => [x.date, x.grade, x.section, x.period].join('|') !== k);
+  q.push(s); LS.set('queue', q);
+  const done = LS.get('done', {}); done[k] = 1; LS.set('done', done);
+  const hist = LS.get('hist', []).filter(x => x.k !== k);
+  hist.push({ k, id: s.id, date: s.date, grade: s.grade, section: s.section, period, subject: s.subject, n: s.absent.length, t: s.recordedAt.slice(11) });
+  LS.set('hist', hist.slice(-300));
+  LS.set('lastSubject', s.subject); LS.set('lastGrade', s.grade); LS.set('lastSection', s.section);
+  $('modal').innerHTML = `<div class="overlay"><div class="sheet"><div class="okanim">✅</div>
+    <h3 style="text-align:center">تم الحفظ بنجاح</h3>
+    <div class="meta" style="text-align:center">${navigator.onLine ? 'جارٍ الإرسال إلى الإدارة…' : 'سيُرسل تلقائياً عند توفر الإنترنت'}</div></div></div>`;
+  setTimeout(closeModal, 1300);
+  renderStudents(); setPeriod(null); updPending(); renderToday(); sync(false);
+}
+
+function renderToday(){
+  const t = today(), q = new Set(LS.get('queue', []).map(x => x.id));
+  const items = LS.get('hist', []).filter(x => x.date === t).sort((a, b) => a.t < b.t ? 1 : -1);
+  $('stPeriods').textContent = items.length;
+  $('stAbs').textContent = items.reduce((s, x) => s + x.n, 0);
+  $('todayList').innerHTML = items.length ? items.map(x =>
+    `<div class="tl"><span>${esc(x.grade)} / ${esc(x.section)} — ح${x.period} — ${esc(x.subject)} <span style="color:var(--muted)">(${x.n} غائب)</span></span>
+     <span class="s ${q.has(x.id) ? 'wait' : 'ok'}">${q.has(x.id) ? '⏳ ' : '✔ '}${x.t}</span></div>`).join('')
+    : '<div class="empty">لم تسجّل أي حصة اليوم بعد</div>';
+}
+
+let syncing = false;
+async function sync(show){
+  const q = LS.get('queue', []);
+  if (!q.length){ show && toast('كل التسجيلات مُرسلة ✔'); return; }
+  if (!navigator.onLine){ show && toast('بدون إنترنت، سيتم الإرسال لاحقاً'); return; }
+  if (syncing) return; syncing = true;
+  try{
+    const res = await api('POST', { pin: cfg.pin, sessions: q });
+    if (res.ok){
+      const saved = new Set(res.saved);
+      LS.set('queue', LS.get('queue', []).filter(x => !saved.has(x.id)));
+      LS.set('lastSync', new Date().toLocaleString('ar-IQ'));
+      show && toast('تمت المزامنة ✔');
+    } else show && toast(res.error || 'خطأ بالمزامنة');
+  }catch(e){ show && toast('تعذر الاتصال، سيعاد المحاولة'); }
+  syncing = false; updPending(); renderToday();
+}
+function updPending(){ $('pending').textContent = LS.get('queue', []).length; const l = LS.get('lastSync', ''); $('last').textContent = l ? 'آخر مزامنة: ' + l : 'لم تتم مزامنة بعد'; }
+function resetApp(){
+  if (LS.get('queue', []).length) return toast('زامن التسجيلات أولاً قبل تغيير الإعدادات');
+  localStorage.removeItem('cfg'); location.reload();
+}
+
+window.addEventListener('online', () => { updNet(); sync(false); });
+window.addEventListener('offline', updNet);
+document.addEventListener('visibilitychange', () => { if (!document.hidden){ sync(false); renderToday(); } });
+setInterval(() => sync(false), 60000);
+updNet();
+if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(()=>{});
+if (cfg && data){ showSplash(); start(); }
+else {
+  showSplash();
+  $('setup').classList.remove('hidden');
+  const p = new URLSearchParams(location.search); if (p.get('api')) $('api').value = p.get('api');
+}
+</script>
+</body>
+</html>
