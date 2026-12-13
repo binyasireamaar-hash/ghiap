@@ -1,4 +1,4 @@
-const CACHE = 'ghiab-v28';
+const CACHE = 'ghiab-v31';
 const FONTS = 'ghiab-fonts';
 const FILES = ['./', './index.html', './manifest.json', './icon.png', './icon-192.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES))); self.skipWaiting(); });

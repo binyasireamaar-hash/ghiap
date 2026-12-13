@@ -186,6 +186,7 @@ footer .heart{color:var(--gold)}
 .stu.susp .tag{background:#A32D2D;color:#fff}
 .stu.susp .av{background:#A32D2D;color:#fff}
 .stu.aff{background:#F1EFE8;cursor:not-allowed;opacity:.85}
+.gvt{border-collapse:collapse;font-size:12.5px;white-space:nowrap}.gvt th,.gvt td{border:1px solid var(--line);padding:5px 7px;text-align:center}.gvt th{background:#042C53;color:#fff;position:sticky;top:0}.gvt td:nth-child(2){text-align:right}
 .stu.aff .tag{background:#888780;color:#fff}
 .stu.aff .av{background:#B4B2A9;color:#fff}
 .bcnt{display:flex;justify-content:center;gap:14px;font-size:13.5px;font-weight:700;margin-bottom:8px}
@@ -270,12 +271,22 @@ textarea{width:100%;min-height:110px;font-size:15px;padding:10px 12px;border:1.5
 .stchips span{font-size:12px;padding:2px 9px;border-radius:12px;background:#EEF1F5;color:#33475B}
 .stchips .r{background:#FCEBEB;color:#A32D2D}.stchips .g{background:#EAF3DE;color:#3B6D11}.stchips .a{background:#FAEEDA;color:#854F0B}
 .bchip{font-size:11.5px;font-weight:800;border-radius:9px;padding:1px 7px;margin-inline-start:6px}
+.trow{display:block!important;border:1px solid #e6eaf0;border-radius:12px;padding:8px;margin-top:6px;background:#fafbfc}
+.trow .row{display:grid!important;grid-template-columns:1fr 1fr;gap:6px}
+.trow .row>div{min-width:0}
+.trow select{width:100%!important;min-width:0}
 .mergeRow{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:10px}
 .mergeRow button{border:1px solid #d5dce5;background:#fff;border-radius:12px;padding:7px 12px;font-weight:700;color:var(--p)}
 .mchip{background:#EEEDFE;color:#3C3489;border-radius:12px;padding:6px 12px;font-weight:800;font-size:13.5px}
 .mchip small{font-weight:400}
 .secHead{display:flex;justify-content:space-between;align-items:center;margin:10px 2px 4px;padding:6px 12px;border-radius:12px;background:#EEEDFE;color:#3C3489;font-weight:800}
 .secHead span{font-size:12.5px;font-weight:400}
+.qsBox{margin-bottom:12px}
+.qsBox #exQR{max-height:300px;overflow:auto}
+.lsrow{display:flex;gap:10px;align-items:center;padding:8px 6px;border-top:1px solid #f0f2f6;cursor:pointer}
+.lsrow .lsp{width:30px;height:30px;border-radius:9px;display:grid;place-items:center;flex:none;font-size:14px}
+.lsrow.ok .lsp{background:#EAF3DE;color:#3B6D11}.lsrow.miss .lsp{background:#FCEBEB;color:#A32D2D}.lsrow.free .lsp{background:#ECEEF1;color:#8A96A5}
+.lsrow.miss{background:#fffafa}.lsrow.free{opacity:.6}
 /* ================= التصميم الجديد v26 ================= */
 svg.i{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
 header{background:var(--p);border-radius:0 0 24px 24px;box-shadow:0 6px 18px #042c5333}
@@ -404,9 +415,10 @@ main{padding-bottom:calc(150px + env(safe-area-inset-bottom))}
       </div>
       <div class="row">
         <div><label>الصف</label><select id="grade" onchange="manual=true;fillSections()"></select></div>
-        <div><label>الشعبة</label><select id="section" onchange="manual=true;autoMerge();renderStudents()"></select></div>
+        <div><label>الشعبة</label><select id="section" onchange="manual=true;autoMerge();if(assignOn())fillSubjectSelect($('subject'),true);renderStudents()"></select></div>
       </div>
       <div id="mergeRow" class="mergeRow hidden"></div>
+      <div id="spareRow" class="mergeRow hidden"></div>
       <label>رقم الحصة</label><div class="periods" id="periods"></div>
       <div id="dup" class="warn hidden">⚠️ هذه الحصة مسجّلة سابقاً لهذه الشعبة. الحفظ سيستبدل التسجيل القديم.</div>
     </div>
@@ -460,6 +472,7 @@ main{padding-bottom:calc(150px + env(safe-area-inset-bottom))}
   <!-- الإدارة (مدير ومعاون) -->
   <section id="admView" class="hidden adm">
     <div id="admBack" class="hidden"><button onclick="admHome()" aria-label="رجوع"><i data-ic="back"></i></button><b id="admTitle"></b></div>
+    <div id="admAlert" class="warn hidden" style="display:none;margin-bottom:10px"></div>
     <div id="admStats" class="admStats hidden"></div>
     <nav class="subnav" id="admNav">
       <button data-s="today" class="on" onclick="admSub('today')">📊 اليوم</button>
@@ -482,6 +495,7 @@ main{padding-bottom:calc(150px + env(safe-area-inset-bottom))}
       <div id="admToday"><div class="empty">اضغط تحديث</div></div>
     </div>
     <div class="card hidden" data-sub="exc">
+      <div class="qsBox"><input id="exQ" placeholder="🔍 ابحث عن الطالب في كل المدرسة" oninput="exSearch()" autocomplete="off"><div id="exQR"></div></div>
       <h4 id="exTitle">🩺 طلب إجازة مرضية</h4>
       <div class="typeSw"><button id="tyE" class="on e" onclick="setExType('sick')">🩺 إجازة مرضية</button><button id="tyS" class="s" onclick="setExType('susp')">🔴 فصل سلوكي</button></div>
       <div class="row">
@@ -534,6 +548,12 @@ main{padding-bottom:calc(150px + env(safe-area-inset-bottom))}
       <h4>📢 رسالة بتبويب الدرجات عند المدرسين</h4>
       <textarea id="gaMsg" placeholder="مثال: آخر موعد للإدخال الخميس. الغائب اكتبوا غ"></textarea>
       <div style="height:8px"></div><button class="btn sec" onclick="gaSaveMsg()">💾 حفظ الرسالة</button>
+    </div>
+    <div class="card hidden" data-sub="gr">
+      <h4>👥 من أرسل درجاته؟ وعرض الدرجات</h4>
+      <label>الامتحان</label><select id="gaVPick" onchange="gaSenders()"></select>
+      <div id="gaSend" style="margin-top:8px"></div>
+      <p class="hint">اضغط 👁️ على أي شعبة لعرض درجاتها بكل المواد قبل تنزيل ملف Excel.</p>
     </div>
     <div class="card hidden" data-sub="gr">
       <h4>⬇️ سحب الدرجات وحذفها</h4>
@@ -633,6 +653,25 @@ main{padding-bottom:calc(150px + env(safe-area-inset-bottom))}
       <button class="btn sec" onclick="addBulk()">➕ إضافة القائمة كاملة</button>
     </div>
     <!-- الإعدادات -->
+    <!-- حصص الشعب -->
+    <div class="card hidden" data-sub="lessons">
+      <div class="row">
+        <div><label>التاريخ</label><input type="date" id="lsDate" onchange="lsLoad()"></div>
+        <div><label>المرحلة</label><select id="lsGrade" onchange="lsRender()"></select></div>
+      </div>
+      <div id="lsSum" class="admStats" style="margin-top:10px"></div>
+      <div id="lsList"></div>
+      <button class="btn sec" style="margin-top:10px" onclick="lsExport()">⬇️ تنزيل Excel</button>
+      <p class="hint">✅ سُجّلت: اسم المدرس الذي سجّلها فعلاً. ⏳ لم تُسجَّل: المدرس حسب الجدول. اضغط على الحصة لعرض أسماء الغائبين.</p>
+    </div>
+    <!-- توزيع التدريس -->
+    <div class="card hidden" data-sub="teach">
+      <p class="hint" style="margin-top:0">لكل مدرس: المادة والمرحلة والشعب. يرى المدرس في تسجيل الغياب والدرجات شعبه فقط. لتعديل مدرس اضغط على اسمه. إذا لم يُحدَّد له توزيع يُعتمد جدوله، وإن لم يوجد جدول يرى كل الشعب.</p>
+      <div id="tcGaps"></div>
+      <input id="tcQ" placeholder="🔍 بحث باسم المدرس" oninput="teachRender()" style="margin-top:8px">
+      <div id="tcList" style="margin-top:8px"><div class="empty">⏳</div></div>
+      <label id="tcSpW" class="hidden" style="display:flex;align-items:center;gap:8px;margin-top:12px;color:var(--ink)"><input type="checkbox" id="tcSp" style="width:auto" onchange="teachSpare()"> السماح بـ«حصة احتياط» (يسجل المدرس غياب شعبة ليست من شعبه)</label>
+    </div>
     <!-- دمج الشعب اليوم -->
     <div class="card hidden" data-sub="merge">
       <h4>🔗 دمج شعب لهذا اليوم</h4>
@@ -644,7 +683,31 @@ main{padding-bottom:calc(150px + env(safe-area-inset-bottom))}
       <div id="mgList"></div>
       <label id="mgTW" class="hidden" style="display:flex;align-items:center;gap:8px;margin-top:14px;color:var(--ink)"><input type="checkbox" id="mgT" style="width:auto" onchange="mgSetT()"> السماح للمدرسين بدمج الشعب بأنفسهم</label>
     </div>
-    <!-- درجات السلوك -->
+    <!-- المخالفات: المدير والمعاون -->
+    <div class="card hidden" data-sub="vio">
+      <div id="vioAlerts"></div>
+      <h4>🚩 تسجيل مخالفة</h4>
+      <input id="vioQ" placeholder="🔍 اكتب اسم الطالب (كل المدرسة)" oninput="vioSearch()" autocomplete="off">
+      <div id="vioRes"></div>
+    </div>
+    <div class="card hidden" data-sub="vio">
+      <div class="lhead"><h4>📋 آخر المخالفات</h4><button class="ed" onclick="vioLoad()">🔄</button></div>
+      <input id="vioF" placeholder="🔍 تصفية بالاسم أو المخالفة" oninput="vioList()">
+      <div id="vioList" style="margin-top:6px"><div class="empty">⏳</div></div>
+      <button class="btn sec" style="margin-top:10px" onclick="vioExport()">⬇️ تنزيل Excel</button>
+      <p class="hint">تُعرض مخالفات آخر ٩٠ يوماً. كل مخالفة تُخصم نقاطها من درجة الانضباط مباشرة، وحذفها يُرجع الدرجات.</p>
+    </div>
+    <div class="card hidden" data-sub="vio">
+      <h4>⚙️ أنواع المخالفات ودرجاتها</h4>
+      <div id="vioTypes"></div>
+      <div class="row" style="margin-top:8px"><div style="flex:2"><input id="vtName" placeholder="اسم مخالفة جديدة"></div><div><input type="number" id="vtPts" min="0" max="50" inputmode="numeric" placeholder="الخصم"></div></div>
+      <div style="height:8px"></div><button class="btn sec" onclick="vtAdd()">➕ إضافة نوع</button>
+      <h4 style="margin-top:16px">🔔 التنبيه</h4>
+      <div class="row"><div><label>عدد المخالفات</label><input type="number" id="vaN" min="1" max="50" inputmode="numeric"></div><div><label>خلال (يوم)</label><input type="number" id="vaD" min="1" max="365" inputmode="numeric"></div></div>
+      <div style="height:8px"></div><button class="btn sec" onclick="vaSave()">💾 حفظ التنبيه</button>
+      <p class="hint">يظهر تنبيه للإدارة عن كل طالب يصل لهذا العدد خلال المدة. المخالفات تظهر للمدير والمعاونين فقط، ولا يراها المدرسون.</p>
+    </div>
+    <!-- درجات الانضباط -->
     <div class="card hidden" data-sub="beh">
       <div class="row">
         <div><label>الصف</label><select id="bhGrade" onchange="behFillSec()"></select></div>
@@ -654,8 +717,8 @@ main{padding-bottom:calc(150px + env(safe-area-inset-bottom))}
       <div id="bhSum" class="admStats" style="margin-top:10px"></div>
       <div id="bhList"></div>
       <button class="btn sec" style="margin-top:10px" onclick="behExport()">⬇️ تنزيل Excel</button>
-      <p class="hint">الدرجة من ١٠٠: يُخصم ٢ عن كل يوم غياب كامل، و١٥ عن كل فصل سلوكي، وتُضاف التعديلات اليدوية. أقل من ٥٠ = راسب سلوك هذه السنة. الغياب الجزئي والإجازة المقبولة لا يُخصمان.</p>
-      <label id="bhTW" class="hidden" style="display:flex;align-items:center;gap:8px;margin-top:10px;color:var(--ink)"><input type="checkbox" id="bhT" style="width:auto" onchange="behSetT()"> إظهار درجة السلوك للمدرسين بجانب أسماء الطلاب</label>
+      <p class="hint">الدرجة من ١٠٠: يُخصم ٢ عن كل يوم غياب كامل، و١٥ عن كل فصل سلوكي، ونقاط المخالفات، وتُضاف التعديلات اليدوية. أقل من ٥٠ = راسب انضباط هذه السنة. الغياب الجزئي والإجازة المقبولة لا يُخصمان.</p>
+      <label id="bhTW" class="hidden" style="display:flex;align-items:center;gap:8px;margin-top:10px;color:var(--ink)"><input type="checkbox" id="bhT" style="width:auto" onchange="behSetT()"> إظهار درجة الانضباط للمدرسين بجانب أسماء الطلاب</label>
     </div>
     <!-- إحصائيات المدرسة -->
     <div class="card hidden" data-sub="stats">
@@ -764,6 +827,7 @@ main{padding-bottom:calc(150px + env(safe-area-inset-bottom))}
     <div class="card hidden" data-sub="def">
       <h4>⏸️ تأجيل طالب بمواد</h4>
       <div class="row"><div><label>الصف</label><select id="dfG" onchange="fillPair($('dfG'),$('dfS'),false);dfList()"></select></div><div><label>الشعبة</label><select id="dfS" onchange="dfList()"></select></div></div>
+      <input id="dfQ" placeholder="🔍 أو ابحث بالاسم في كل المدرسة" oninput="dfSearch()" autocomplete="off" style="margin-top:8px">
       <div id="dfStu" style="margin-top:8px"></div>
       <p class="hint">اضغط على اسم الطالب وحدد المواد المؤجل فيها. يظهر للمدرس بعبارة «⏸️ مؤجل» في تبويب الدرجات دون خانة إدخال، وفي ملف Excel بعبارة «مؤجل». ويُسجَّل غيابه بشكل طبيعي.</p>
     </div>
@@ -791,6 +855,7 @@ main{padding-bottom:calc(150px + env(safe-area-inset-bottom))}
       <div class="ctitle">📝 إدخال الدرجات</div>
       <label>الامتحان</label><select id="grExam" onchange="grFillSec()"></select>
       <label>الشعبة</label><select id="grSec" onchange="grRender()"></select>
+      <p id="grNoSet" class="hint hidden" style="color:#854F0B">⚠️ لم تُحدَّد شعبك لهذه المادة بعد، لذلك تظهر كل الشعب. أكمل «جدولي» أو راجع الإدارة لتحديد توزيع التدريس.</p>
     </div>
     <div class="card" id="grBox"><div class="empty">⏳</div></div>
   </section>
@@ -977,9 +1042,25 @@ function start(){
   else { renderAnn(); popups(); }
 }
 
+/* توزيع التدريس: المدرس يرى مراحله وشعبه وموادّه فقط (إلا وضع الاحتياط) */
+let spare = false;
+function myAssign(){ return (data && data.assign) || {}; }
+function assignOn(){ return !spare && !isClerk() && Object.keys(myAssign()).some(k => (myAssign()[k] || []).length); }
+function assignPairs(subj){ const a = myAssign(); return [...new Set((subj ? [subj] : Object.keys(a)).flatMap(k => a[k] || []))]; }
+function renderSpare(){
+  const el = $('spareRow'); if (!el) return;
+  const has = Object.keys(myAssign()).some(k => (myAssign()[k] || []).length);
+  if (!has || isClerk() || data.spareOK === false){ el.classList.add('hidden'); spare = false; return; }
+  el.classList.remove('hidden');
+  el.innerHTML = spare ? `<span class="mchip" style="background:#FAEEDA;color:#854F0B">🔄 حصة احتياط — كل المراحل والشعب</span><button onclick="setSpare(false)">رجوع لشعبي</button>`
+                       : `<button onclick="setSpare(true)">🔄 حصة احتياط (شعبة أخرى)</button>`;
+}
+function setSpare(v){ spare = v; initForm(); toast(v ? 'وضع الاحتياط: تظهر كل المراحل والشعب' : 'عدت إلى شعبك'); }
 function initForm(){
   $('date').value = $('date').value || today();
-  const grades = [...new Set(data.sections.map(s => s.grade))];
+  const pairs = assignOn() ? assignPairs() : null;
+  const grades = [...new Set(data.sections.filter(s => !pairs || pairs.includes(s.grade + '|' + s.section)).map(s => s.grade))];
+  renderSpare();
   const g = $('grade').value || LS.get('lastGrade','');
   $('grade').innerHTML = grades.map(x => `<option>${esc(x)}</option>`).join('');
   if (grades.includes(g)) $('grade').value = g;
@@ -989,7 +1070,8 @@ function initForm(){
   fillSections(true);
 }
 function fillSections(first){
-  const secs = data.sections.filter(s => s.grade === $('grade').value).map(s => s.section);
+  const pairs = assignOn() ? assignPairs() : null;
+  const secs = data.sections.filter(s => s.grade === $('grade').value && (!pairs || pairs.includes(s.grade + '|' + s.section))).map(s => s.section);
   $('section').innerHTML = secs.map(x => `<option>${esc(x)}</option>`).join('');
   const ls = LS.get('lastSection',''); if (first && secs.includes(ls)) $('section').value = ls;
   autoMerge();
@@ -1019,7 +1101,7 @@ function renderStudents(){
     const L = { aff: ['aff', 'منتسب', 'طالب منتسب — لا يُسجَّل عليه غياب'], susp: ['susp', 'مفصول', 'هذا الطالب مفصول بقرار من الإدارة'], exc: ['exc', 'مجاز', 'هذا الطالب مُجاز من قبل الإدارة'], sick: ['sick', 'بانتظار الدكتور', 'طلب إجازة مرضية — بانتظار رد الدكتور'] }[st];
     return head + `<div class="stu${L ? ' ' + L[0] : ''}" data-id="${esc(s.id)}" data-name="${esc(s.name)}" onclick="${L ? `toast('${L[2]}')` : 'toggle(this)'}">
        <span class="num">${i+1}</span><span class="av">${esc(String(s.name).trim().charAt(0))}</span>
-       <span class="nm">${esc(s.name)}${data.beh && data.beh[s.id] !== undefined ? `<span class="bchip" style="background:${behBg(data.beh[s.id])};color:${behColor(data.beh[s.id])}" title="درجة السلوك">${data.beh[s.id]}</span>` : ''}${st === 'exc' ? '<br><span style="font-size:11.5px;color:#2e7d32">مجاز من قبل الإدارة</span>' : ''}${s.tnote ? `<span class="tnote">📝 ${esc(s.tnote)}</span>` : ''}</span><span class="tag">${L ? L[1] : 'حاضر'}</span></div>`; }).join('')
+       <span class="nm">${esc(s.name)}${data.beh && data.beh[s.id] !== undefined ? `<span class="bchip" style="background:${behBg(data.beh[s.id])};color:${behColor(data.beh[s.id])}" title="درجة الانضباط">${data.beh[s.id]}</span>` : ''}${st === 'exc' ? '<br><span style="font-size:11.5px;color:#2e7d32">مجاز من قبل الإدارة</span>' : ''}${s.tnote ? `<span class="tnote">📝 ${esc(s.tnote)}</span>` : ''}</span><span class="tag">${L ? L[1] : 'حاضر'}</span></div>`; }).join('')
     : '<div class="empty">لا يوجد طلاب في هذه الشعبة</div>';
   $('list').dataset.total = list.length;
   updCount(); checkDup(); markDone();
@@ -1272,6 +1354,7 @@ const IC = {
   dash: 'M4 4h6v8H4zM14 4h6v4h-6zM4 16h6v4H4zM14 12h6v8h-6z',
   alert: 'M12 9v4M12 17h.01M10.3 3.9 2.4 18a2 2 0 0 0 1.7 3h15.8a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z',
   aid: 'M5 8h14a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-9a2 2 0 0 1 2-2zM8 8V6a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M10 14h4M12 12v4',
+  flag: 'M5 21V4M5 4h11l-2 4 2 4H5',
   ban: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM5.7 5.7l12.6 12.6',
   mega: 'M18 8a3 3 0 0 1 0 6M10 8v11a1 1 0 0 1-1 1H8a1 1 0 0 1-1-1v-5M12 8l4.6-3.8A1 1 0 0 1 18 5v12a1 1 0 0 1-1.4.8L12 14H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1h8',
   users: 'M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM3 21v-2a4 4 0 0 1 4-4h4a4 4 0 0 1 4 4v2M16 3.1a4 4 0 0 1 0 7.8M21 21v-2a4 4 0 0 0-3-3.9',
@@ -1299,20 +1382,21 @@ const IC = {
 function ico(n){ return `<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="${IC[n] || ''}"/></svg>`; }
 function hydrateIcons(root){ (root || document).querySelectorAll('i[data-ic]').forEach(el => { el.outerHTML = ico(el.dataset.ic); }); }
 
-/* ===================== درجات السلوك ===================== */
+/* ===================== درجات الانضباط ===================== */
 function behColor(v){ return v < 50 ? '#A32D2D' : v < 70 ? '#BA7517' : '#3B6D11'; }
 function behBg(v){ return v < 50 ? '#FCEBEB' : v < 70 ? '#FAEEDA' : '#EAF3DE'; }
 function behCard(x){
   const b = x.beh, items = b.items || [];
   return `<div style="margin-top:10px;border-radius:14px;padding:10px 12px;background:${behBg(b.score)}">
-    <div style="display:flex;align-items:center;gap:10px"><b style="font-size:24px;color:${behColor(b.score)}">${b.score}</b><span style="color:${behColor(b.score)};font-weight:700">/١٠٠ درجة السلوك${b.score < 50 ? ' — راسب سلوك هذه السنة' : ''}</span></div>
-    <div style="font-size:12.5px;margin-top:4px;color:var(--ink)">${b.days} يوم غياب كامل = −${b.days * 2}${b.susp ? ` • ${b.susp} فصل = −${b.susp * 15}` : ''}${b.adj ? ` • تعديلات ${b.adj > 0 ? '+' : '−'}${Math.abs(b.adj)}` : ''}</div>
+    <div style="display:flex;align-items:center;gap:10px"><b style="font-size:24px;color:${behColor(b.score)}">${b.score}</b><span style="color:${behColor(b.score)};font-weight:700">/١٠٠ درجة الانضباط${b.score < 50 ? ' — راسب انضباط هذه السنة' : ''}</span></div>
+    <div style="font-size:12.5px;margin-top:4px;color:var(--ink)">${b.days} يوم غياب كامل = −${b.days * 2}${b.susp ? ` • ${b.susp} فصل = −${b.susp * 15}` : ''}${b.vio ? ` • ${b.vio} مخالفة = −${b.vpts}` : ''}${b.adj ? ` • تعديلات ${b.adj > 0 ? '+' : '−'}${Math.abs(b.adj)}` : ''}</div>
+    ${(b.viol || []).map(v => `<div style="font-size:12.5px;margin-top:4px">🚩 <b style="color:#A32D2D">−${v.points}</b> ${esc(v.type)} • ${esc(v.date)}${v.note ? ' • ' + esc(v.note) : ''}</div>`).join('')}
     ${items.map(a => `<div style="font-size:12.5px;margin-top:4px;display:flex;justify-content:space-between;gap:6px"><span><b style="color:${a.delta > 0 ? '#3B6D11' : '#A32D2D'}">${a.delta > 0 ? '+' : '−'}${Math.abs(a.delta)}</b> ${esc(a.reason)} • ${esc(a.by)} • ${esc(a.at)}</span>${can('beh') ? `<button class="del" onclick="behDel('${esc(a.id)}')">حذف</button>` : ''}</div>`).join('')}
     ${can('beh') ? `<button class="btn sec" style="margin-top:8px;padding:7px" onclick="askBeh('${esc(x.id)}','${esc(x.name)}')">± إضافة أو خصم درجات</button>` : ''}
   </div>`;
 }
 function askBeh(sid, name){
-  $('modal').innerHTML = `<div class="overlay" onclick="if(event.target===this)closeModal()"><div class="sheet"><h3>± تعديل درجة السلوك</h3>
+  $('modal').innerHTML = `<div class="overlay" onclick="if(event.target===this)closeModal()"><div class="sheet"><h3>± تعديل درجة الانضباط</h3>
     <div class="meta"><b>${esc(name)}</b></div>
     <div class="typeSw" style="margin-top:8px"><button id="bhPlus" class="on e" onclick="behSign(1)">➕ إضافة</button><button id="bhMinus" class="s" onclick="behSign(-1)">➖ خصم</button></div>
     <label>عدد الدرجات</label><input type="number" id="bhN" min="1" max="50" inputmode="numeric" value="5">
@@ -1353,7 +1437,7 @@ function behRows(){
 function behRender(){
   if (!behD) return; const l = behRows(), fail = l.filter(x => x.score < 50).length, near = l.filter(x => x.score >= 50 && x.score <= 60).length;
   const avg = l.length ? Math.round(l.reduce((a, x) => a + x.score, 0) / l.length * 10) / 10 : '—';
-  $('bhSum').innerHTML = `<div><b style="color:#A32D2D">${fail}</b><span>راسب سلوك</span></div><div><b style="color:#BA7517">${near}</b><span>قريب (٥٠–٦٠)</span></div><div><b>${avg}</b><span>المعدل</span></div>`;
+  $('bhSum').innerHTML = `<div><b style="color:#A32D2D">${fail}</b><span>راسب انضباط</span></div><div><b style="color:#BA7517">${near}</b><span>قريب (٥٠–٦٠)</span></div><div><b>${avg}</b><span>المعدل</span></div>`;
   $('bhList').innerHTML = l.length ? l.slice(0, 300).map(x => `<div class="urow" style="cursor:pointer" onclick="behOpen('${esc(x.id)}')"><div><div class="un" style="font-weight:700">${esc(x.name)}</div><div class="um">${esc(x.grade)} / ${esc(x.section)} • ${x.days} يوم${x.susp ? ` • ${x.susp} فصل` : ''}${x.adj ? ` • ${x.adj > 0 ? '+' : '−'}${Math.abs(x.adj)}` : ''}</div></div><b style="min-width:52px;text-align:center;padding:4px 8px;border-radius:10px;background:${behBg(x.score)};color:${behColor(x.score)}">${x.score}</b></div>`).join('')
     + (l.length > 300 ? `<div class="hint">يُعرض أول ٣٠٠ — استخدم التصفية أو البحث</div>` : '') : '<div class="empty">لا يوجد طلاب</div>';
 }
@@ -1361,9 +1445,9 @@ function behOpen(id){ const x = behD.list.find(y => y.id === id); if (!x) return
 async function behSetT(){ const on = $('bhT').checked; const r = await adminPost({ action: 'behTeachers', on }, on ? 'تظهر الدرجة للمدرسين الآن ✔' : 'تم إخفاء الدرجة عن المدرسين'); if (!r) $('bhT').checked = !on; }
 function behExport(){
   const l = behRows(); if (!l.length) return toast('لا توجد بيانات');
-  const red = [], rows = [['ت', 'اسم الطالب', 'الصف', 'الشعبة', 'أيام الغياب الكامل', 'عدد الفصل', 'التعديلات', 'درجة السلوك', 'الحالة']];
-  l.forEach((x, i) => { rows.push([i + 1, x.name, x.grade, x.section, x.days, x.susp, x.adj, x.score, x.score < 50 ? 'راسب سلوك' : 'ناجح']); if (x.score < 50){ red.push([i + 1, 7]); red.push([i + 1, 8]); } });
-  dlBlob(buildXlsx([{ name: 'درجات السلوك', rows, red }]), `درجات_السلوك_${today()}.xlsx`);
+  const red = [], rows = [['ت', 'اسم الطالب', 'الصف', 'الشعبة', 'أيام الغياب الكامل', 'عدد الفصل', 'التعديلات', 'درجة الانضباط', 'الحالة']];
+  l.forEach((x, i) => { rows.push([i + 1, x.name, x.grade, x.section, x.days, x.susp, x.adj, x.score, x.score < 50 ? 'راسب انضباط' : 'ناجح']); if (x.score < 50){ red.push([i + 1, 7]); red.push([i + 1, 8]); } });
+  dlBlob(buildXlsx([{ name: 'درجات الانضباط', rows, red }]), `درجات_الانضباط_${today()}.xlsx`);
 }
 function dlBlob(blob, name){ const url = URL.createObjectURL(blob), a = document.createElement('a'); a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 8000); toast('تم التنزيل ✔'); }
 function nz(t){ return String(t || '').replace(/[ً-ْـ]/g, '').replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي').replace(/\s+/g, ' ').trim(); }
@@ -1389,11 +1473,11 @@ function statsRender(){
     <div class="admStats">${tile(G.length, 'المراحل')}${tile(stD.sections.length, 'الشعب')}${tile(stD.subjects, 'المواد')}</div>
     <div class="admStats">${tile(st.teachers, 'مدرس')}${tile(st.assistants + st.principals, 'مدير ومعاون')}${tile(st.clerks, 'كاتب')}</div>
     <div class="admStats">${tile(T.susp || 0, 'مفصول اليوم', '#A32D2D')}${tile(T.exc || 0, 'مجاز اليوم', '#3B6D11')}${tile(T.sick || 0, 'بانتظار الدكتور', '#BA7517')}</div>
-    <div class="admStats">${tile((T.pos ? Math.round(T.abs / T.pos * 1000) / 10 : 0) + '%', 'غياب هذا الشهر')}${tile(T.w3 || 0, 'إنذار فصل', '#A32D2D')}${tile(T.behFail || 0, 'راسب سلوك', '#A32D2D')}</div>`;
+    <div class="admStats">${tile((T.pos ? Math.round(T.abs / T.pos * 1000) / 10 : 0) + '%', 'غياب هذا الشهر')}${tile(T.w3 || 0, 'إنذار فصل', '#A32D2D')}${tile(T.behFail || 0, 'راسب انضباط', '#A32D2D')}</div>`;
   $('stGrades').innerHTML = G.map(g => `<details class="stg"><summary><b>${esc(g.grade)}</b><span>${g.secs.length} شعبة • ${g.students} طالب • غياب ${g.rate}%</span></summary>
     ${g.secs.map(x => `<div class="stsec"><div style="font-weight:800;color:var(--p)">شعبة ${esc(x.section)} <span style="font-weight:400;color:var(--muted);font-size:12.5px">— ${x.students} طالب</span></div>
       <div class="stchips"><span>منتسب ${x.aff}</span><span>مؤجل ${x.def}</span><span class="r">مفصول ${x.susp}</span><span class="g">مجاز ${x.exc}</span><span class="a">بانتظار الدكتور ${x.sick}</span>
-      <span>إنذار أول ${x.w1}</span><span class="a">إنذار ثانٍ ${x.w2}</span><span class="r">إنذار فصل ${x.w3}</span><span>غياب الشهر ${x.rate}%</span>${x.beh !== null ? `<span>معدل السلوك ${x.beh}</span><span class="r">راسب سلوك ${x.behFail}</span>` : ''}</div></div>`).join('')}
+      <span>إنذار أول ${x.w1}</span><span class="a">إنذار ثانٍ ${x.w2}</span><span class="r">إنذار فصل ${x.w3}</span><span>غياب الشهر ${x.rate}%</span>${x.beh !== null ? `<span>معدل الانضباط ${x.beh}</span><span class="r">راسب انضباط ${x.behFail}</span>` : ''}</div></div>`).join('')}
   </details>`).join('') || '<div class="empty">لا توجد شعب</div>';
 }
 function statsExport(){
@@ -1402,10 +1486,10 @@ function statsExport(){
   const summary = [['البيان', 'العدد'], ['المدرسة', schoolName()], ['تاريخ التقرير', today()], ['إجمالي الطلاب', all.students || 0], ['الطلاب المداومون', (all.students || 0) - (all.aff || 0)], ['الطلاب المنتسبون', all.aff || 0],
     ['المراحل', G.length], ['الشعب', stD.sections.length], ['المواد', stD.subjects], ['المدرسون', st.teachers], ['المدير والمعاونون', st.principals + st.assistants], ['الكتّاب', st.clerks],
     ['مفصولون اليوم', all.susp || 0], ['مجازون اليوم', all.exc || 0], ['بانتظار رد الدكتور', all.sick || 0], ['نسبة غياب هذا الشهر', (all.pos ? Math.round(all.abs / all.pos * 1000) / 10 : 0) + '%'],
-    ['إنذار أول', all.w1 || 0], ['إنذار ثانٍ', all.w2 || 0], ['إنذار فصل', all.w3 || 0], ['راسبون في السلوك', all.behFail || 0]];
-  const grades = [['المرحلة', 'الشعب', 'الطلاب', 'منتسب', 'مؤجل', 'مفصول اليوم', 'مجاز اليوم', 'إنذار أول', 'إنذار ثانٍ', 'إنذار فصل', 'غياب الشهر %', 'راسب سلوك']]
+    ['إنذار أول', all.w1 || 0], ['إنذار ثانٍ', all.w2 || 0], ['إنذار فصل', all.w3 || 0], ['راسبون في الانضباط', all.behFail || 0]];
+  const grades = [['المرحلة', 'الشعب', 'الطلاب', 'منتسب', 'مؤجل', 'مفصول اليوم', 'مجاز اليوم', 'إنذار أول', 'إنذار ثانٍ', 'إنذار فصل', 'غياب الشهر %', 'راسب انضباط']]
     .concat(G.map(g => [g.grade, g.secs.length, g.students, g.aff, g.def, g.susp, g.exc, g.w1, g.w2, g.w3, g.rate, g.behFail]));
-  const secs = [['المرحلة', 'الشعبة', 'الطلاب', 'منتسب', 'مؤجل', 'مفصول اليوم', 'مجاز اليوم', 'بانتظار الدكتور', 'إنذار أول', 'إنذار ثانٍ', 'إنذار فصل', 'غياب الشهر %', 'معدل السلوك', 'راسب سلوك']]
+  const secs = [['المرحلة', 'الشعبة', 'الطلاب', 'منتسب', 'مؤجل', 'مفصول اليوم', 'مجاز اليوم', 'بانتظار الدكتور', 'إنذار أول', 'إنذار ثانٍ', 'إنذار فصل', 'غياب الشهر %', 'معدل الانضباط', 'راسب انضباط']]
     .concat(stD.sections.map(x => [x.grade, x.section, x.students, x.aff, x.def, x.susp, x.exc, x.sick, x.w1, x.w2, x.w3, x.rate, x.beh === null ? '' : x.beh, x.behFail]));
   dlBlob(buildXlsx([{ name: 'ملخص المدرسة', rows: summary }, { name: 'المراحل', rows: grades }, { name: 'الشعب', rows: secs }]), `إحصائيات_${schoolName()}_${today()}.xlsx`.replace(/\s+/g, '_'));
 }
@@ -1466,6 +1550,113 @@ async function mgSave(){
 async function mgDel(id){ const r = await adminPost({ action: 'mergeDel', id }, 'تم إلغاء الدمج'); if (r && r.ok){ data.merges = r.merges; LS.set('data', data); mgList(); } }
 async function mgSetT(){ const on = $('mgT').checked; const r = await adminPost({ action: 'mergeTeachers', on }, on ? 'يمكن للمدرسين الدمج ✔' : 'تم منع المدرسين من الدمج'); if (!r) $('mgT').checked = !on; else { data.mergeT = on; LS.set('data', data); } }
 
+/* ===================== توزيع التدريس ===================== */
+let tcD = null;
+async function teachLoad(){
+  $('tcList').innerHTML = '<div class="empty">⏳</div>'; $('tcSpW').classList.toggle('hidden', !can('set'));
+  if (needNet()) return;
+  try{
+    const [r, u] = await Promise.all([api('GET', { action: 'teach' }), api('GET', { action: 'users' })]);
+    if (!r.ok){ $('tcList').innerHTML = `<div class="empty">${esc(r.error || 'خطأ')}</div>`; return; }
+    if (u.ok){ usersCanPerms = !!u.canPerms; usersCache = u.users.sort((a, b) => String(a.name).localeCompare(String(b.name), 'ar')); }
+    tcD = r; $('tcSp').checked = r.spareOK !== false; teachRender();
+  }catch(e){ $('tcList').innerHTML = '<div class="empty">تعذر الاتصال</div>'; }
+}
+function fmtPairs(list){ const by = {}; (list || []).forEach(k => { const [g, s] = k.split('|'); (by[g] = by[g] || []).push(s); }); return Object.keys(by).map(g => `${esc(g)} (${by[g].map(esc).join('، ')})`).join(' • '); }
+function teachRender(){
+  if (!tcD) return; const q = nz($('tcQ').value);
+  const gaps = tcD.gaps || [], byS = {}; gaps.forEach(x => (byS[x.subject] = byS[x.subject] || []).push(x.grade + '|' + x.section));
+  $('tcGaps').innerHTML = gaps.length ? `<div class="warn" style="display:block">⚠️ شعب بدون مدرس (${gaps.length}):<br>${Object.keys(byS).map(sj => `<b>${esc(sj)}</b>: ${fmtPairs(byS[sj])}`).join('<br>')}</div>` : '<div class="hint" style="color:#3B6D11;margin:0">✔ كل الشعب مغطاة بمدرسين</div>';
+  const l = tcD.teachers.filter(t => !q || nz(t.name).includes(q));
+  $('tcList').innerHTML = l.map(t => { const subs = String(t.subject || '').split(/[،,]/).map(x => x.trim()).filter(String);
+    const lines = subs.map(sj => { const m = (t.gsec || {})[sj], tt = (t.tt || {})[sj];
+      return `<div class="um">📘 <b>${esc(sj)}</b>: ${m && m.length ? fmtPairs(m) + ' <span class="rb" style="background:#E1F5EE;color:#0F6E56">يدوي</span>' : tt ? fmtPairs(tt) + ' <span class="rb" style="background:#E6F1FB;color:#185FA5">من الجدول</span>' : '<span style="color:#854F0B">كل الشعب (غير محدد)</span>'}</div>`; }).join('');
+    const i = usersCache.findIndex(u => u.user === t.user);
+    return `<div class="urow" style="cursor:pointer;align-items:flex-start" onclick="${i >= 0 ? `editUser(${i})` : ''}"><div><div class="un" style="font-weight:800">${esc(t.name)} <span class="um">${esc(t.role)}</span></div>${lines || '<div class="um">لا توجد مادة مسجلة</div>'}</div><span class="ed">✏️</span></div>`; }).join('') || '<div class="empty">لا يوجد مدرسون</div>';
+}
+async function teachSpare(){ const on = $('tcSp').checked; const r = await adminPost({ action: 'spare', on }, on ? 'تم السماح بحصة الاحتياط ✔' : 'تم منع حصة الاحتياط'); if (!r) $('tcSp').checked = !on; }
+
+/* ===================== بحث سريع بصفحة الإجازات ===================== */
+function exStatus(id){
+  const d = today(), l = (data && data.excuses) || [];
+  if (l.some(e => e.sid === id && e.type === 'sick')) return ['sk', '🟡 بانتظار الدكتور'];
+  if (l.some(e => e.sid === id && e.type === 'susp' && e.from <= d && e.to >= d)) return ['s', '🔴 مفصول'];
+  if (l.some(e => e.sid === id && e.type === 'exc' && e.from <= d && e.to >= d)) return ['', '🟢 مجاز'];
+  return null;
+}
+function exSearch(){
+  const q = nz($('exQ').value);
+  if (q.length < 2){ $('exQR').innerHTML = ''; return; }
+  const l = (data.students || []).filter(s => !s.aff && nz(s.name).includes(q)).sort((a, b) => String(a.name).localeCompare(String(b.name), 'ar')).slice(0, 30);
+  $('exQR').innerHTML = l.length ? l.map(s => { const st = exStatus(s.id);
+    return `<div class="urow" style="cursor:pointer" onclick="exQuick('${esc(s.id)}')"><div><div class="un" style="font-weight:700">${esc(s.name)}</div><div class="um">${esc(s.grade)} / ${esc(s.section)}</div></div>${st ? `<span class="excb ${st[0]}">${st[1]}</span>` : '<span class="ed">اختيار</span>'}</div>`; }).join('')
+    : '<div class="hint">لا توجد نتائج</div>';
+}
+function exQuick(id){
+  const s = data.students.find(x => x.id === id); if (!s) return;
+  const pend = sickList.find(e => e.sid === id && (e.sick === 'pending' || e.sick === 'expired')), t = today();
+  $('modal').innerHTML = `<div class="overlay" onclick="if(event.target===this)closeModal()"><div class="sheet"><h3>${esc(s.name)}</h3>
+    <div class="meta">${esc(s.grade)} / ${esc(s.section)}${pend ? ` — <b style="color:#854F0B">طلب إجازة مرضية من ${esc(pend.from)} (${pend.sick === 'pending' ? 'بانتظار الدكتور' : 'انتهت المهلة'})</b>` : ''}</div>
+    ${pend && can('exc') ? `<div class="btns" style="margin-top:10px"><button class="btn" style="background:#2e7d32" onclick="askSickOk('${esc(pend.id)}')">✅ موافقة الدكتور</button>${pend.sick === 'pending' ? `<button class="btn" style="background:var(--red)" onclick="sickNo('${esc(pend.id)}')">❌ دون تقرير</button>` : ''}</div>` : ''}
+    ${!pend && can('exc') ? `<h4 style="margin-top:12px">🩺 إجازة مرضية</h4><label>تاريخ بداية الطلب</label><input type="date" id="qkFrom" value="${t}"><label>ملاحظة (اختياري)</label><input id="qkNote" placeholder="مثال: حمّى">
+      <button class="btn" style="margin-top:8px" onclick="exQuickSave('${esc(id)}','sick')">🩺 تسجيل طلب الإجازة</button>` : ''}
+    ${can('susp') ? `<h4 style="margin-top:14px">🔴 فصل سلوكي</h4><div class="btns"><div><label>من</label><input type="date" id="qsFrom" value="${t}"></div><div><label>إلى</label><input type="date" id="qsTo" value="${t}"></div></div>
+      <label>سبب الفصل</label><input id="qsNote" placeholder="مثال: شجار داخل الصف">
+      <button class="btn" style="margin-top:8px;background:#A32D2D" onclick="exQuickSave('${esc(id)}','susp')">🔴 تسجيل الفصل</button>` : ''}
+    <button class="btn sec" style="margin-top:12px" onclick="closeModal()">إغلاق</button></div></div>`;
+}
+async function exQuickSave(sid, type){
+  if (needNet()) return;
+  const b = type === 'sick' ? { action: 'excuse', type, sid, from: $('qkFrom').value, reason: $('qkNote').value.trim() }
+                            : { action: 'excuse', type, sid, from: $('qsFrom').value, to: $('qsTo').value || $('qsFrom').value, reason: $('qsNote').value.trim() };
+  if (!b.from) return toast('اختر التاريخ');
+  const r = await api('POST', b); if (!r.ok) return toast(r.error || 'خطأ');
+  closeModal(); toast(type === 'sick' ? 'تم تسجيل طلب الإجازة المرضية ✔' : 'تم تسجيل الفصل ✔');
+  $('exQ').value = ''; $('exQR').innerHTML = ''; lastWarn = null; loadExcuses(); loadData(false);
+}
+
+/* ===================== حصص الشعب ليوم محدد ===================== */
+let lsD = null;
+function lsInit(){ if (!$('lsDate').value) $('lsDate').value = today(); const gs = [...new Set(data.sections.map(x => x.grade))]; $('lsGrade').innerHTML = '<option value="">كل المراحل</option>' + gs.map(g => `<option>${esc(g)}</option>`).join(''); lsLoad(); }
+async function lsLoad(){
+  $('lsList').innerHTML = '<div class="empty">⏳</div>'; $('lsSum').innerHTML = '';
+  if (needNet()) return;
+  try{ const r = await api('GET', { action: 'dayLessons', date: $('lsDate').value }); if (!r.ok){ $('lsList').innerHTML = `<div class="empty">${esc(r.error || 'خطأ')}</div>`; return; }
+    lsD = r; lsRender(); }catch(e){ $('lsList').innerHTML = '<div class="empty">تعذر الاتصال</div>'; }
+}
+function lsCell(x){
+  if (x.recs.length){ const r = x.recs[0], exp = x.tt.map(t => t.teacher), sub = exp.length && !exp.includes(r.teacher);
+    return { cls: 'ok', subject: r.subject, teacher: r.teacher, note: `✅ ${esc(r.time || '')} • ${r.absent.length} غياب${r.merge ? ' • 🔗 ' + esc(r.merge) : ''}${sub ? ` • 🔄 احتياط بدل ${esc(exp.join('، '))}` : ''}${x.recs.length > 1 ? ` • ${x.recs.length} تسجيلات` : ''}` }; }
+  if (x.tt.length) return { cls: 'miss', subject: x.tt.map(t => t.subject).join('، '), teacher: x.tt.map(t => t.teacher).join('، '), note: '⏳ لم تُسجَّل' };
+  return { cls: 'free', subject: '—', teacher: '—', note: 'فراغ' };
+}
+function lsRender(){
+  if (!lsD) return; const g = $('lsGrade').value, L = lsD.sections.filter(x => !g || x.grade === g);
+  if (lsD.weekend || lsD.holiday){ $('lsSum').innerHTML = `<div style="grid-column:1/-1">${lsD.holiday ? '🎉 عطلة: ' + esc(lsD.holiday) : '🌴 عطلة نهاية الأسبوع'}</div>`; }
+  let rec = 0, miss = 0, full = 0;
+  L.forEach(x => { let m = 0; x.periods.forEach(p => { if (p.recs.length) rec++; else if (p.tt.length){ miss++; m++; } }); if (!m) full++; });
+  if (!lsD.weekend && !lsD.holiday) $('lsSum').innerHTML = `<div><b style="color:#3B6D11">${rec}</b><span>حصة مسجّلة</span></div><div><b style="color:#A32D2D">${miss}</b><span>لم تُسجَّل</span></div><div><b>${full}/${L.length}</b><span>شعبة مكتملة</span></div>`;
+  $('lsList').innerHTML = L.map(x => `<details class="stg"${L.length <= 3 ? ' open' : ''}><summary><b>${esc(x.grade)} / ${esc(x.section)}</b><span>${x.periods.filter(p => p.recs.length).length}/${x.periods.filter(p => p.recs.length || p.tt.length).length} حصة</span></summary>
+    ${x.periods.map(p => { const c = lsCell(p); return `<div class="lsrow ${c.cls}" onclick="lsAbs('${esc(x.grade)}','${esc(x.section)}',${p.p})"><b class="lsp">${p.p}</b><div style="flex:1;min-width:0"><div><b>${esc(c.subject)}</b> — ${esc(c.teacher)}</div><div class="um">${c.note}${lsD.times[p.p] ? ' • <bdi dir="ltr">' + esc(lsD.times[p.p]) + '</bdi>' : ''}</div></div></div>`; }).join('')}
+  </details>`).join('') || '<div class="empty">لا توجد شعب</div>';
+}
+function lsAbs(g, sc, p){
+  const x = lsD.sections.find(y => y.grade === g && y.section === sc), per = x && x.periods.find(y => y.p === p); if (!per || !per.recs.length) return;
+  const r = per.recs[0];
+  $('modal').innerHTML = `<div class="overlay" onclick="if(event.target===this)closeModal()"><div class="sheet"><h3>${esc(g)} / ${esc(sc)} — الحصة ${p}</h3>
+    <div class="meta">${esc(r.subject)} — ${esc(r.teacher)} • ${esc(r.time || '')}</div>
+    <div style="margin-top:8px">${r.absent.length ? r.absent.map((n, i) => `<div class="exrow"><span>${i + 1}. ${esc(n)}</span></div>`).join('') : '<div class="empty">الكل حاضر ✔</div>'}</div>
+    <button class="btn" style="margin-top:10px" onclick="closeModal()">إغلاق</button></div></div>`;
+}
+function lsExport(){
+  if (!lsD) return; const g = $('lsGrade').value, L = lsD.sections.filter(x => !g || x.grade === g);
+  const P = Math.max(0, ...L.map(x => x.periods.length)), head = ['المرحلة', 'الشعبة'].concat(Array.from({ length: P }, (_, i) => 'الحصة ' + (i + 1)));
+  const red = [], rows = [head].concat(L.map((x, ri) => [x.grade, x.section].concat(x.periods.map((p, ci) => { const c = lsCell(p);
+    if (c.cls === 'miss') red.push([ri + 1, ci + 2]);
+    return c.cls === 'free' ? '' : c.cls === 'miss' ? `لم تُسجَّل (${c.subject} — ${c.teacher})` : `${c.subject} — ${c.teacher} (${p.recs[0].absent.length} غياب)`; }))));
+  dlBlob(buildXlsx([{ name: 'حصص ' + lsD.date, rows, red }]), `حصص_الشعب_${lsD.date}.xlsx`);
+}
+
 /* ===================== لوحة الإدارة: المربعات ===================== */
 const ADM_TILES = [
   ['today', 'ملخص اليوم', 'dash', 'c-blue', () => can('rep')],
@@ -1477,17 +1668,30 @@ const ADM_TILES = [
   ['gr', 'الدرجات', 'cert', 'c-amber', () => !!(data && data.gAdmin)],
   ['def', 'المؤجلون', 'pause', 'c-gray', () => !!(data && data.gAdmin)],
   ['find', 'بحث عن طالب', 'search', 'c-blue', () => isStaff()],
-  ['beh', 'درجات السلوك', 'medal', 'c-amber', () => can('rep')],
+  ['beh', 'درجات الانضباط', 'medal', 'c-amber', () => can('rep')],
+  ['vio', 'المخالفات', 'flag', 'c-red', () => role() === 'مدير' || role() === 'معاون'],
   ['stats', 'إحصائيات المدرسة', 'school', 'c-green', () => can('rep')],
   ['rep', 'تقارير الطلاب', 'trend', 'c-teal', () => can('rep')],
   ['stu', 'الطلاب', 'users', 'c-green', () => can('stu')],
+  ['lessons', 'حصص الشعب اليوم', 'calendar', 'c-blue', () => can('rep')],
   ['merge', 'دمج الشعب اليوم', 'merge', 'c-purple', () => can('stu')],
+  ['teach', 'توزيع التدريس', 'book', 'c-teal', () => can('users')],
   ['subj', 'المواد', 'book', 'c-purple', () => can('stu')],
   ['users', 'الحسابات', 'badge', 'c-blue', () => can('users')],
   ['set', 'الإعدادات', 'gear', 'c-gray', () => can('set') || role() === 'مدير']
 ];
 function renderAdmNav(){
   $('admNav').innerHTML = ADM_TILES.map(t => `<button data-s="${t[0]}" class="${t[4]() ? '' : 'hidden'}" onclick="admSub('${t[0]}')"><span class="ic ${t[3]}">${ico(t[2])}</span>${t[1]}<span class="bd hidden" id="bd-${t[0]}"></span></button>`).join('');
+}
+function backupAlert(b){
+  const el = $('admAlert'); if (!el) return;
+  let msg = '';
+  if (b && (role() === 'مدير' || can('set'))){
+    const last = b.last ? new Date(b.last.replace(' ', 'T') + ':00') : null, days = last ? Math.floor((Date.now() - last) / 86400000) : null;
+    if (!b.auto) msg = '⚠️ النسخ الاحتياطي التلقائي غير مفعّل — فعّله من ⚙️ الإعدادات حتى لا تضيع البيانات.';
+    else if (!last || days > 3) msg = `⚠️ آخر نسخة احتياطية ${last ? 'قبل ' + days + ' أيام' : 'غير موجودة'} — النسخ التلقائي قد يكون متوقفاً. اضغط «نسخة احتياطية الآن» من ⚙️ الإعدادات.`;
+  }
+  el.textContent = msg; el.style.display = msg ? 'block' : 'none'; el.classList.toggle('hidden', !msg);
 }
 function admHome(){
   curSub = '';
@@ -1506,6 +1710,8 @@ async function loadAdmStats(){
       : `<div><b>${s.done}/${s.expected}</b><span>حصص مسجّلة</span></div><div><b style="color:#A32D2D">${s.absentTotal}</b><span>غياب اليوم</span></div><div><b style="color:#BA7517">${s.sickPending || 0}</b><span>بانتظار الدكتور</span></div>`;
     const b = $('bd-exc'); if (b){ b.textContent = s.sickPending || ''; b.classList.toggle('hidden', !s.sickPending); b.style.background = '#BA7517'; }
     const bb = $('bd-beh'); if (bb){ bb.textContent = r.behFail || ''; bb.classList.toggle('hidden', !r.behFail); }
+    const bv = $('bd-vio'); if (bv){ bv.textContent = r.vioAlert || ''; bv.classList.toggle('hidden', !r.vioAlert); }
+    backupAlert(r.backup);
   }catch(e){}
 }
 
@@ -1590,6 +1796,9 @@ function mySubjects(){
 function subjectOptions(){
   const m = mySubjects(), base = (!isAdmin() && m.length) ? m : ((data && data.subjects) || []);
   const g = $('grade') && $('grade').value; if (!g) return base;
+  if (assignOn()){ const sc = $('section') && $('section').value, a = myAssign();
+    const f0 = Object.keys(a).filter(k => (a[k] || []).some(x => x === g + '|' + sc || (!sc && x.startsWith(g + '|'))));
+    if (f0.length) return f0; }
   const f = base.filter(n => !subjGr(n).length || subjGr(n).includes(g));   // مواد هذه المرحلة بس
   return f.length ? f : base;
 }
@@ -1766,11 +1975,11 @@ async function searchStudent(){
     $('sres').innerHTML = r.results.length ? r.results.map(x => `<div class="res">
       <div style="font-weight:800;color:var(--p)">${esc(x.name)} <span style="font-weight:400;color:var(--muted);font-size:13px">${esc(x.grade)} / ${esc(x.section)}</span>${x.aff ? ' <span class="excb f">منتسب</span>' : ''}</div>
       ${x.anote || x.tnote ? `<div style="margin-top:6px;font-size:13px;background:#fffaf0;border-radius:10px;padding:7px 10px">${x.anote ? '📝 <b>للإدارة:</b> ' + esc(x.anote) : ''}${x.anote && x.tnote ? '<br>' : ''}${x.tnote ? '💬 <b>للمدرسين:</b> ' + esc(x.tnote) : ''}</div>` : ''}
-      <div class="stats" style="margin-top:8px"><div class="stat"><b>${x.lessons}</b><span>درس غياب</span></div><div class="stat"><b>${x.fullDays}</b><span>يوم كامل</span></div><div class="stat"><b>${x.partialDays}</b><span>يوم جزئي</span></div>${x.suspDays ? `<div class="stat"><b style="color:#A32D2D">${x.suspDays}</b><span>يوم فصل</span></div>` : ''}</div>
+      ${x.aff ? '<div class="empty" style="padding:10px;margin-top:8px">منتسب — لا يوجد غياب</div>' : ''}<div class="stats${x.aff ? ' hidden' : ''}" style="margin-top:8px"><div class="stat"><b>${x.lessons}</b><span>درس غياب</span></div><div class="stat"><b>${x.fullDays}</b><span>يوم كامل</span></div><div class="stat"><b>${x.partialDays}</b><span>يوم جزئي</span></div>${x.suspDays ? `<div class="stat"><b style="color:#A32D2D">${x.suspDays}</b><span>يوم فصل</span></div>` : ''}</div>
       ${x.susps && x.susps.length ? `<div style="margin-top:8px;font-size:13px"><span class="excb s">فصل ${x.susps.length > 1 ? '×' + x.susps.length : ''}</span> ${x.susps.map(e => esc(e.from) + (e.to !== e.from ? '←' + esc(e.to) : '') + (e.reason ? ' (' + esc(e.reason) + ')' : '')).join('، ')}</div>` : ''}
       ${x.excuses.length ? `<div style="margin-top:8px;font-size:13px"><span class="excb">إجازات</span> ${x.excuses.map(e => esc(e.from) + (e.to !== e.from ? '←' + esc(e.to) : '')).join('، ')}</div>` : ''}
       ${x.beh ? behCard(x) : ''}
-      ${can('abs') ? `<div class="btns" style="margin-top:8px"><button class="btn sec" style="padding:8px" onclick="askAddAbs('${esc(x.id)}','${esc(x.name)}')">➕ إضافة غياب</button>${x.absences.length ? `<button class="btn sec" style="padding:8px" onclick="askRemoveRange('${esc(x.id)}','${esc(x.name)}')">🗑️ حذف غياب يوم أو فترة</button>` : ''}</div>` : ''}
+      ${can('abs') && !x.aff ? `<div class="btns" style="margin-top:8px"><button class="btn sec" style="padding:8px" onclick="askAddAbs('${esc(x.id)}','${esc(x.name)}')">➕ إضافة غياب</button>${x.absences.length ? `<button class="btn sec" style="padding:8px" onclick="askRemoveRange('${esc(x.id)}','${esc(x.name)}')">🗑️ حذف غياب يوم أو فترة</button>` : ''}</div>` : ''}
       <div style="margin-top:8px">${x.absences.length ? x.absences.map(a => `<div class="ab"><span>${esc(a.date)} • ح${a.period} • ${esc(a.subject)}</span><span>${a.excused ? '<span class="excb">مجاز</span>' : esc(a.teacher)}${a.noDel ? '' : `<button class="rm" onclick="askRemoveAbs('${esc(x.id)}','${esc(x.name)}','${esc(a.date)}',${a.period})">🗑️</button>`}</span></div>`).join('') : '<div class="empty">لا توجد غيابات</div>'}</div>
     </div>`).join('') : '<div class="empty">لم يُعثر على طالب بهذا الاسم</div>';
   }catch(e){ $('sres').innerHTML = '<div class="empty">تعذر الاتصال</div>'; }
@@ -1812,12 +2021,14 @@ async function saveTimes(){
 /* ===================== تنقل صفحة الإدارة ===================== */
 function admSub(k){
   const t = ADM_TILES.find(x => x[0] === k); curSub = k;
-  $('admNav').classList.add('hidden'); $('admStats').classList.add('hidden');
+  $('admNav').classList.add('hidden'); $('admStats').classList.add('hidden'); $('admAlert').style.display = 'none';
   $('admBack').classList.remove('hidden'); $('admTitle').textContent = t ? t[1] : '';
   document.querySelectorAll('#admView [data-sub]').forEach(c => c.classList.toggle('hidden', c.dataset.sub !== k));
   if (k === 'today') loadToday();
   if (k === 'beh') behLoad();
   if (k === 'merge') mgFill();
+  if (k === 'teach') teachLoad();
+  if (k === 'lessons') lsInit();
   if (k === 'stats') statsLoad();
   if (k === 'exc'){ setExType(exType); loadExcuses(); }
   window.scrollTo(0, 0);
@@ -1831,6 +2042,7 @@ function admSub(k){
   if (k === 'ann') loadAnn();
   if (k === 'trep' && !$('trFrom').value) trRange('w');
   if (k === 'gr') gaLoad();
+  if (k === 'vio') vioLoad();
   if (k === 'subj') renderSubjects();
   if (k === 'def'){ if (!$('dfG').options.length){ fillPair($('dfG'), $('dfS'), false); } dfLoad(); }
 }
@@ -2000,10 +2212,17 @@ async function dfLoad(){
       : '<div class="empty">لا يوجد طلاب مؤجلون</div>';
   }catch(e){ $('dfAll').innerHTML = '<div class="empty">تعذر الاتصال</div>'; }
 }
+function dfRow(s, i){ const d = dfD.find(x => x.sid === s.id);
+  return `<div class="wrow" onclick="dfEdit('${esc(s.id)}')"><span>${i + 1}. ${esc(s.name)}${s.aff ? ' <span class="excb f">منتسب</span>' : ''}${$('dfQ').value.trim() ? ` <small style="color:var(--muted)">${esc(s.grade)} / ${esc(s.section)}</small>` : ''}</span>${d ? `<b style="color:#8a5a00">⏸️ ${d.subjects.map(esc).join('، ')}</b>` : '<span style="color:var(--muted)">—</span>'}</div>`; }
+function dfSearch(){
+  const q = nz($('dfQ').value); if (!q) return dfList();
+  const l = (data.students || []).filter(s => nz(s.name).includes(q)).sort((a, b) => String(a.name).localeCompare(String(b.name), 'ar')).slice(0, 40);
+  $('dfStu').innerHTML = l.length ? l.map(dfRow).join('') : '<div class="empty">لا يوجد طالب بهذا الاسم</div>';
+}
 function dfList(){
+  if ($('dfQ') && $('dfQ').value.trim()) return dfSearch();
   const g = $('dfG').value, sc = $('dfS').value, st = data.students.filter(s => s.grade === g && s.section === sc);
-  $('dfStu').innerHTML = st.length ? st.map((s, i) => { const d = dfD.find(x => x.sid === s.id);
-    return `<div class="wrow" onclick="dfEdit('${esc(s.id)}')"><span>${i + 1}. ${esc(s.name)}</span>${d ? `<b style="color:#8a5a00">⏸️ ${d.subjects.map(esc).join('، ')}</b>` : '<span style="color:var(--muted)">—</span>'}</div>`; }).join('') : '<div class="empty">لا يوجد طلاب</div>';
+  $('dfStu').innerHTML = st.length ? st.map(dfRow).join('') : '<div class="empty">لا يوجد طلاب</div>';
 }
 function dfEdit(sid){
   const s = data.students.find(x => x.id === sid), d = dfD.find(x => x.sid === sid) || { subjects: [], note: '' };
@@ -2200,14 +2419,14 @@ async function changePw(){
 
 
 /* ===================== رسالة التحديث + التعاميم ===================== */
-const APP_VER = '2026.12c';
+const APP_VER = '2026.12f';
 function popups(){
   if (!cfg || !cfg.token) return;
   if (LS.get('seenVer', '') !== APP_VER){
     LS.set('seenVer', APP_VER);
-    const t = isClerk() ? ['✍️ حسابك مخصص للإجازات والفصل السلوكي والبحث عن الطلاب.', '🩺 الإجازة المرضية: سجّل الطلب، ثم سجّل رد الدكتور (عدد الأيام أو «دون تقرير») عند عودة الطالب.', '🔴 الفصل: اختر «فصل سلوكي» واكتب السبب، وسيظهر لك تنبيه إذا سبق فصل الطالب.']
-      : isStaff() ? ['🔗 دمج الشعب: من «دمج الشعب اليوم» تدمج شعب المرحلة عند قلة الطلاب، ويُحفظ غياب كل طالب على شعبته.', '🎖️ درجة السلوك لكل طالب من ١٠٠ (−٢ لكل يوم غياب كامل، −١٥ لكل فصل)، وأقل من ٥٠ راسب سلوك.', '🏫 إحصائيات المدرسة: أعداد المراحل والشعب مع تنزيل Excel.', '🔍 بحث في كل طلاب المدرسة من صفحة «الطلاب».', '🎨 تصميم جديد: التبويبات في الأسفل، ولوحة الإدارة بمربعات، وتبويب «حسابي».', '🩺 الإجازة المرضية: طلب بانتظار رد الدكتور، ثم موافقة بعدد الأيام أو «دون تقرير»، وتُحتسب غياباً تلقائياً بعد المهلة.', '📏 اليوم الكامل يُحسب حسب حصص الشعبة: درس من ١–٢، أو نصف الدروس + ١.', '➕ إضافة غياب و🗑️ حذف غياب يوم أو فترة من «بحث عن طالب».', '🛡️ المدير يحدد صلاحيات المعاون والكاتب، ويفعّل الدرجات أو يوقفها.', '📝 الدرجات: إحصائيات، وتذكير من لم يُرسل، والراسب بالأحمر، وترتيب ملف التصدير.']
-      : ['🔗 «دمج شعب»: عند قلة الطلاب سجّل أكثر من شعبة من المرحلة نفسها في قائمة واحدة، وكل شعبة بعنوانها.', '🎨 تصميم جديد: التبويبات في الأسفل، وتبويب «حسابي» فيه التعاميم وكلمة المرور ونسب الغياب.', '🔄 التطبيق يتحدّث ويُرسل التسجيلات تلقائياً — لا حاجة لزر المزامنة.', '🩺 الطالب «بانتظار الدكتور» يظهر بالأصفر ومقفول.', '📝 الدرجة الراسبة تظهر بالأحمر، ويمكنك تنزيل نسخة Excel من درجاتك.'];
+    const t = isClerk() ? ['✍️ حسابك مخصص للإجازات والفصل السلوكي والبحث عن الطلاب.', '🔍 بحث سريع بكل المدرسة من صفحة الإجازات.']
+      : isStaff() ? ['🚩 مربع جديد «المخالفات»: ابحث عن الطالب وسجّل المخالفة، وتُخصم نقاطها من درجة الانضباط (للمدير والمعاونين فقط).', '🎖️ «درجة السلوك» صار اسمها «درجة الانضباط».', '👥 بتبويب الدرجات: من أرسل درجاته ومن لم يُرسل، وعرض درجات أي شعبة قبل التنزيل.', '⏸️ بحث بالاسم بمربع المؤجلين.', '🎓 المنتسبون يظهرون بالدرجات، ولا يُحسب عليهم غياب.']
+      : ['🎓 الطلاب المنتسبون يظهرون الآن بقائمة الدرجات بعلامة «منتسب» — أدخل درجاتهم مثل باقي الطلاب.'];
     $('modal').innerHTML = `<div class="overlay"><div class="sheet"><div class="okanim">🎉</div><h3 style="text-align:center">تحديث جديد للتطبيق</h3>
       <div style="font-size:14.5px;line-height:2;margin:10px 0 16px">${t.map(x => '<div>' + x + '</div>').join('')}</div>
       <button class="btn" onclick="closeModal();popups()">فهمت 👍</button></div></div>`;
@@ -2294,15 +2513,16 @@ function grFillExam(){
 function grExamObj(){ return grD && grD.exams.find(e => e.id === $('grExam').value); }
 function grFillSec(){
   const e = grExamObj(), keep = $('grSec').value;
-  const secs = e ? data.sections.filter(x => x.grade === e.grade).map(x => x.section) : [];
+  const secs = e ? data.sections.filter(x => x.grade === e.grade && (!e.secs || e.secs.includes(x.section))).map(x => x.section) : [];
   $('grSec').innerHTML = secs.map(x => `<option>${esc(x)}</option>`).join('');
+  const w = $('grNoSet'); if (w) w.classList.toggle('hidden', !(e && !e.secs));
   if (keep && secs.includes(keep)) $('grSec').value = keep;
   grRender();
 }
 function grRender(){
   const e = grExamObj(), sec = $('grSec').value, box = $('grBox');
   if (!e){ box.innerHTML = '<div class="empty">لا يوجد امتحان مفتوح لمادتك حالياً</div>'; return; }
-  const st = data.students.filter(s => s.grade === e.grade && s.section === sec && !s.aff);
+  const st = data.students.filter(s => s.grade === e.grade && s.section === sec);
   const sub = grD.subs.find(x => x.examId === e.id && x.section === sec), taken = grD.taken.find(x => x.examId === e.id && x.section === sec);
   const req = grD.reqs.filter(x => x.examId === e.id && x.section === sec).pop();
   const editable = !taken && ((!sub && e.open) || (sub && sub.unlocked));
@@ -2314,7 +2534,7 @@ function grRender(){
   else head = `<div class="gst warn">✏️ اكتب الدرجة من 0 إلى ${e.max}، أو «غ» للغائب. تُحفظ المسودة على جهازك إلى حين الإرسال.</div>`;
   const draft = LS.get(grKey(e.id, sec), {}), vals = sub ? Object.assign({}, sub.marks, sub.unlocked ? draft : {}) : draft;
   const isDf = s => ((grD.defs || {})[s.id] || []).includes(e.subject);
-  box.innerHTML = head + (st.length ? st.map((s, i) => `<div class="grow"><span class="num">${i + 1}</span><span class="gn">${esc(s.name)}</span>${isDf(s) ? '<span class="gv" style="color:#8a5a00;font-size:14px">⏸️ مؤجل</span>' : editable
+  box.innerHTML = head + (st.length ? st.map((s, i) => `<div class="grow"><span class="num">${i + 1}</span><span class="gn">${esc(s.name)}${s.aff ? ' <span class="excb f" style="background:#888780;color:#fff">منتسب</span>' : ''}</span>${isDf(s) ? '<span class="gv" style="color:#8a5a00;font-size:14px">⏸️ مؤجل</span>' : editable
       ? `<input data-sid="${esc(s.id)}" inputmode="decimal" maxlength="6" value="${esc(vals[s.id] || '')}" oninput="grInput(this)" class="${grFail(vals[s.id], e.max) ? 'fail' : ''}">`
       : `<span class="gv${grFail(sub && sub.marks[s.id], e.max) ? ' fail' : ''}">${esc((sub && sub.marks[s.id]) || '—')}</span>`}</div>`).join('') : '<div class="empty">لا يوجد طلاب في هذه الشعبة</div>')
     + `<div class="meta" id="grCount" style="margin-top:8px"></div>`
@@ -2330,7 +2550,7 @@ function grFail(v, max){ v = grNorm(v); return /^\d+(\.\d+)?$/.test(v) && +v < m
 // نسخة Excel للمدرس من الشاشة (مسودة أو مرسلة) — تُبنى على الجهاز
 function grCopy(){
   const e = grExamObj(), sec = $('grSec').value; if (!e) return;
-  const st = data.students.filter(s => s.grade === e.grade && s.section === sec && !s.aff);
+  const st = data.students.filter(s => s.grade === e.grade && s.section === sec);
   const sub = grD.subs.find(x => x.examId === e.id && x.section === sec), ins = {};
   document.querySelectorAll('#grBox input[data-sid]').forEach(x => ins[x.dataset.sid] = grNorm(x.value));
   const isDf = s => ((grD.defs || {})[s.id] || []).includes(e.subject), nums = [], red = [];
@@ -2404,12 +2624,15 @@ async function gaLoad(){
       <div class="btns" style="margin-top:6px"><button class="btn sec" style="color:var(--red)" onclick="gaDecide('${esc(q.id)}',false)">❌ رفض</button><button class="btn" onclick="gaDecide('${esc(q.id)}',true)">✅ موافقة</button></div></div>`).join('')
       : '<div class="empty">لا توجد طلبات</div>';
     const names = [...new Set(r.exams.map(e => e.name))];
-    $('gaPick').innerHTML = names.map(n => `<option>${esc(n)}</option>`).join('') || '<option value="">لا توجد امتحانات</option>';
+    const pv = $('gaVPick').value;
+    $('gaPick').innerHTML = $('gaVPick').innerHTML = names.map(n => `<option>${esc(n)}</option>`).join('') || '<option value="">لا توجد امتحانات</option>';
+    if (pv && names.includes(pv)) $('gaVPick').value = pv;
+    gaSenders();
     $('gaExams').innerHTML = names.length ? names.map(n => { const ex = r.exams.filter(e => e.name === n), ids = ex.map(e => e.id).join(',');
       return `<div class="wl" style="background:#f6f8fb"><h5><span>${esc(n)}</span><span><button class="ed" onclick="gaToggle('${ids}',true)">🔓 فتح الكل</button> <button class="ed" onclick="gaToggle('${ids}',false)">🔒 غلق الكل</button></span></h5>
       ${ex.map(e => { const sent = e.sections.filter(x => x.sent).length;
         return `<details style="padding:6px 0;border-bottom:1px dashed var(--line)"><summary style="cursor:pointer;font-size:14px"><b>${esc(e.subject)}</b> — ${esc(e.grade)} <span class="pill ${e.open ? 'o' : 'c'}">${e.open ? 'مفتوح' : 'مغلق'}</span> <span style="color:var(--muted);font-size:12.5px">• ${sent}/${e.sections.length} شعبة • من ${e.max}${e.closeAt ? ' • يغلق ' + esc(e.closeAt) : ''}</span></summary>
-          <div style="margin:6px 0">${e.sections.map(x => `<div class="gsec"><span>${esc(x.section)}${x.st ? `<br><span class="gstat">م ${x.st.avg} • أعلى ${x.st.hi} • أدنى ${x.st.lo} • نجاح <b style="color:${x.st.pass >= 50 ? '#3B6D11' : '#A32D2D'}">${x.st.pass}%</b></span>` : ''}</span><span>${x.sent ? `✔ ${esc(x.teacher)} • ${x.count}/${x.total} • ${esc(x.at)}${x.unlocked ? ' • <b style="color:#2e7d32">مفتوح للتعديل</b>' : ''}` : '<span style="color:var(--red)">لم تُرسَل</span>'}</span></div>`).join('')}</div>
+          <div style="margin:6px 0">${e.sections.map(x => `<div class="gsec"><span>${esc(x.section)}${x.st ? `<br><span class="gstat">م ${x.st.avg} • أعلى ${x.st.hi} • أدنى ${x.st.lo} • نجاح <b style="color:${x.st.pass >= 50 ? '#3B6D11' : '#A32D2D'}">${x.st.pass}%</b></span>` : ''}</span><span>${x.sent ? `✔ ${esc(x.teacher)} • ${x.count}/${x.total} • ${esc(x.at)}${x.unlocked ? ' • <b style="color:#2e7d32">مفتوح للتعديل</b>' : ''}` : `<span style="color:var(--red)">لم تُرسَل</span>${x.resp && x.resp.length ? `<br><span class="gstat">المسؤول: ${x.resp.map(esc).join('، ')}</span>` : (e.loose && e.loose.length ? `<br><span class="gstat">مدرسو المادة: ${e.loose.map(esc).join('، ')}</span>` : '<br><span class="gstat" style="color:#A32D2D">⚠️ لا يوجد مدرس مسؤول</span>')}`}</span></div>`).join('')}</div>
           <button class="ed" onclick="gaToggle('${esc(e.id)}',${!e.open})">${e.open ? '🔒 غلق' : '🔓 فتح'}</button>${sent < e.sections.length ? ` <button class="ed" onclick="gaRemind('${esc(e.id)}')">⏰ تذكير من لم يُرسل</button>` : ''}</details>`; }).join('')}</div>`; }).join('')
       : '<div class="empty">لم يُفتح أي امتحان بعد</div>';
   }catch(e){ $('gaExams').innerHTML = '<div class="empty">تعذر الاتصال</div>'; }
@@ -2438,7 +2661,113 @@ async function gaExport(){
     setTimeout(() => URL.revokeObjectURL(url), 8000); toast('تم تنزيل ملف Excel ✔');
   }catch(e){ toast('تعذر الاتصال'); }
 }
-function gaRemind(id){ gaPost({ action: 'gRemind', examId: id }, '').then(r => { if (r) toast(`تم إرسال تذكير إلى ${r.sent} مدرس ✔ (الشعب: ${r.sections.join('، ')})`); }); }
+/* ===== متابعة الإرسال وعرض الدرجات ===== */
+function gaSenders(){
+  const n = $('gaVPick').value, box = $('gaSend'); if (!box) return;
+  if (!gaD || !n){ box.innerHTML = '<div class="empty">لا توجد امتحانات</div>'; return; }
+  const ex = gaD.exams.filter(e => e.name === n), T = {}, none = [], secs = {};
+  ex.forEach(e => e.sections.forEach(x => {
+    const k = e.grade + '|' + x.section; secs[k] = secs[k] || { grade: e.grade, section: x.section, sent: 0, all: 0 }; secs[k].all++; if (x.sent) secs[k].sent++;
+    const lbl = e.subject + ' — ' + e.grade + ' / ' + x.section;
+    if (!(x.resp || []).length){ if (!x.sent) none.push(lbl); return; }
+    x.resp.forEach(t => { const o = T[t] = T[t] || { sent: [], miss: [] }; (x.sent ? o.sent : o.miss).push(lbl); });
+  }));
+  const tn = Object.keys(T).sort((a, b) => T[b].miss.length - T[a].miss.length || a.localeCompare(b, 'ar'));
+  const done = tn.filter(t => !T[t].miss.length).length;
+  box.innerHTML = `<div class="admStats" style="margin-bottom:8px"><div><b style="color:#3B6D11">${done}</b><span>أرسل كل درجاته</span></div><div><b style="color:#A32D2D">${tn.length - done}</b><span>لم يُكمل</span></div></div>`
+    + tn.map(t => { const o = T[t], ok = !o.miss.length;
+      return `<details style="padding:6px 0;border-bottom:1px dashed var(--line)"><summary style="cursor:pointer;font-size:14px">${ok ? '✅' : '⏳'} <b>${esc(t)}</b> <span style="color:var(--muted);font-size:12.5px">${o.sent.length}/${o.sent.length + o.miss.length}</span></summary>
+        <div style="font-size:12.5px;margin:4px 0">${o.miss.map(l => `<div style="color:#A32D2D">⏳ ${esc(l)}</div>`).join('')}${o.sent.map(l => `<div style="color:#3B6D11">✅ ${esc(l)}</div>`).join('')}</div></details>`; }).join('')
+    + (none.length ? `<div style="font-size:12.5px;margin-top:8px;color:#8a5a00">⚠️ بدون مدرس محدد: ${none.map(esc).join('، ')}</div>` : '')
+    + `<h4 style="margin-top:12px">👁️ عرض الدرجات</h4>` + Object.values(secs).sort((a, b) => a.grade.localeCompare(b.grade, 'ar') || a.section.localeCompare(b.section, 'ar'))
+      .map(x => `<div class="wrow" onclick="gaView('${esc(x.grade)}','${esc(x.section)}')"><span>👁️ ${esc(x.grade)} / ${esc(x.section)}</span><span style="color:${x.sent === x.all ? '#3B6D11' : 'var(--muted)'}">${x.sent}/${x.all} مادة</span></div>`).join('');
+}
+let gaVSheet = null;
+async function gaView(grade, section){
+  const name = $('gaVPick').value; if (!name || needNet()) return;
+  $('modal').innerHTML = `<div class="overlay" onclick="if(event.target===this)closeModal()"><div class="sheet" style="max-width:96vw"><h3>👁️ ${esc(grade)} / ${esc(section)}</h3><div class="meta">${esc(name)}</div><div id="gvBox"><div class="empty">⏳</div></div></div></div>`;
+  try{
+    const r = await api('GET', { action: 'gView', name, grade, section });
+    if (!r.ok){ $('gvBox').innerHTML = `<div class="empty">${esc(r.error || 'خطأ')}</div>`; return; }
+    gaVSheet = r.sheet; const red = new Set((r.sheet.red || []).map(String)), rows = r.sheet.rows;
+    $('gvBox').innerHTML = `<div style="overflow:auto;max-height:62vh;margin-top:8px"><table class="gvt">${rows.map((row, ri) => `<tr>${row.map((v, ci) => { const tag = ri === 0 ? 'th' : 'td';
+        return `<${tag}${red.has(ri + ',' + ci) ? ' style="color:#A32D2D;font-weight:700"' : ''}>${esc(v === null || v === undefined ? '' : v)}</${tag}>`; }).join('')}</tr>`).join('')}</table></div>
+      <div class="btns" style="margin-top:10px"><button class="btn sec" onclick="closeModal()">إغلاق</button><button class="btn" onclick="gaViewXlsx()">⬇️ Excel لهذه الشعبة</button></div>`;
+  }catch(e){ $('gvBox').innerHTML = '<div class="empty">تعذر الاتصال</div>'; }
+}
+function gaViewXlsx(){ if (!gaVSheet) return; dlBlob(buildXlsx([gaVSheet]), 'درجات_' + String(gaVSheet.name).replace(/\s+/g, '_') + '.xlsx'); }
+
+/* ===== المخالفات 🚩 (المدير والمعاون) ===== */
+let vioD = null;
+async function vioLoad(){
+  if (needNet()) return;
+  $('vioList').innerHTML = '<div class="empty">⏳</div>';
+  try{
+    const r = await api('GET', { action: 'violations' });
+    if (!r.ok){ $('vioList').innerHTML = `<div class="empty">${esc(r.error || 'خطأ')}</div>`; return; }
+    vioD = r; $('vaN').value = r.alert.n; $('vaD').value = r.alert.days;
+    vtRender(); vioList();
+    $('vioAlerts').innerHTML = r.alerts.length ? `<div style="background:#FCEBEB;border-radius:12px;padding:10px 12px;margin-bottom:12px"><b style="color:#A32D2D">🔔 ${r.alerts.length} طالب وصل ${r.alert.n} مخالفات أو أكثر خلال ${r.alert.days} يوم</b>
+      ${r.alerts.map(a => `<div style="font-size:13px;margin-top:4px">• ${esc(a.name)} <span style="color:var(--muted)">${esc(a.cls)}</span> — <b>${a.count}</b> مخالفة (−${a.points})</div>`).join('')}</div>` : '';
+    const bv = $('bd-vio'); if (bv){ bv.textContent = r.alerts.length || ''; bv.classList.toggle('hidden', !r.alerts.length); }
+  }catch(e){ $('vioList').innerHTML = '<div class="empty">تعذر الاتصال</div>'; }
+}
+function vtRender(){
+  $('vioTypes').innerHTML = vioD.types.length ? vioD.types.map((t, i) => `<div class="wrow"><span>${esc(t.name)}</span><span><b style="color:#A32D2D">−${t.points}</b> <button class="ed" onclick="vtEdit(${i})">✏️</button> <button class="ed" onclick="vtDel(${i})">🗑️</button></span></div>`).join('')
+    : '<div class="empty">أضف أنواع المخالفات أولاً</div>';
+}
+async function vtPost(body, msg){ if (needNet()) return; const r = await api('POST', body); if (!r.ok) return toast(r.error || 'خطأ'); toast(msg); vioD.types = r.types; vtRender(); }
+function vtAdd(){ const name = $('vtName').value.trim(), points = +$('vtPts').value; if (!name || $('vtPts').value === '') return toast('اكتب اسم المخالفة ودرجة الخصم');
+  vtPost({ action: 'vType', op: 'add', name, points }, 'تمت إضافة النوع ✔').then(() => { $('vtName').value = $('vtPts').value = ''; }); }
+function vtEdit(i){ const t = vioD.types[i];
+  $('modal').innerHTML = `<div class="overlay" onclick="if(event.target===this)closeModal()"><div class="sheet"><h3>✏️ تعديل نوع المخالفة</h3>
+    <label>الاسم</label><input id="vteN" value="${esc(t.name)}"><label>الخصم من الانضباط</label><input type="number" id="vteP" min="0" max="50" inputmode="numeric" value="${t.points}">
+    <p class="hint">تعديل الخصم يطبّق على المخالفات الجديدة فقط.</p>
+    <div class="btns" style="margin-top:12px"><button class="btn sec" onclick="closeModal()">إلغاء</button><button class="btn" onclick="vtEditSave(${i})">💾 حفظ</button></div></div></div>`; }
+function vtEditSave(i){ const t = vioD.types[i]; vtPost({ action: 'vType', op: 'edit', old: t.name, name: $('vteN').value.trim(), points: +$('vteP').value }, 'تم الحفظ ✔').then(closeModal); }
+function vtDel(i){ const t = vioD.types[i];
+  $('modal').innerHTML = `<div class="overlay" onclick="if(event.target===this)closeModal()"><div class="sheet"><h3>🗑️ حذف «${esc(t.name)}»؟</h3><p class="hint">المخالفات المسجّلة سابقاً بهذا النوع تبقى كما هي.</p>
+    <div class="btns" style="margin-top:12px"><button class="btn sec" onclick="closeModal()">إلغاء</button><button class="btn" style="background:#A32D2D" onclick="vtPost({action:'vType',op:'del',name:vioD.types[${i}].name},'تم الحذف ✔').then(closeModal)">حذف</button></div></div></div>`; }
+async function vaSave(){ if (needNet()) return; const r = await api('POST', { action: 'vAlert', n: +$('vaN').value, days: +$('vaD').value }); if (!r.ok) return toast(r.error || 'خطأ'); toast('تم حفظ التنبيه ✔'); vioLoad(); }
+function vioSearch(){
+  const q = nz($('vioQ').value); if (q.length < 2){ $('vioRes').innerHTML = ''; return; }
+  const l = (data.students || []).filter(s => nz(s.name).includes(q)).sort((a, b) => String(a.name).localeCompare(String(b.name), 'ar')).slice(0, 30);
+  $('vioRes').innerHTML = l.length ? l.map(s => `<div class="wrow"${s.aff ? '' : ` onclick="vioAsk('${esc(s.id)}')"`}><span>${esc(s.name)} <small style="color:var(--muted)">${esc(s.grade)} / ${esc(s.section)}</small></span>${s.aff ? '<span class="excb f">منتسب</span>' : '<b style="color:#A32D2D">🚩 تسجيل</b>'}</div>`).join('') : '<div class="empty">لا يوجد طالب بهذا الاسم</div>';
+}
+function vioAsk(sid){
+  const s = data.students.find(x => x.id === sid); if (!s) return;
+  if (!vioD || !vioD.types.length) return toast('أضف أنواع المخالفات أولاً من الأسفل');
+  const prev = vioD.list.filter(v => v.sid === sid);
+  $('modal').innerHTML = `<div class="overlay" onclick="if(event.target===this)closeModal()"><div class="sheet"><h3>🚩 ${esc(s.name)}</h3><div class="meta">${esc(s.grade)} / ${esc(s.section)}${prev.length ? ` — له ${prev.length} مخالفة خلال ٩٠ يوماً` : ''}</div>
+    <label>نوع المخالفة</label><select id="vaT">${vioD.types.map(t => `<option value="${esc(t.name)}">${esc(t.name)} (−${t.points})</option>`).join('')}</select>
+    <label>التاريخ</label><input type="date" id="vaDt" value="${today()}" max="${today()}">
+    <label>ملاحظة (اختياري)</label><input id="vaNote" maxlength="300" placeholder="تفاصيل المخالفة">
+    <div class="btns" style="margin-top:12px"><button class="btn sec" onclick="closeModal()">إلغاء</button><button class="btn" onclick="vioSave('${esc(sid)}')">💾 تسجيل</button></div></div></div>`;
+}
+async function vioSave(sid){
+  if (needNet()) return;
+  const r = await api('POST', { action: 'vAdd', sid, type: $('vaT').value, date: $('vaDt').value, note: $('vaNote').value.trim() });
+  if (!r.ok) return toast(r.error || 'خطأ');
+  closeModal(); toast('تم تسجيل المخالفة وخصمها من الانضباط ✔'); $('vioQ').value = ''; $('vioRes').innerHTML = ''; vioLoad();
+}
+function vioList(){
+  if (!vioD) return; const q = nz($('vioF').value);
+  const l = vioD.list.filter(v => !q || nz(v.name + ' ' + v.type).includes(q));
+  $('vioList').innerHTML = l.length ? l.slice(0, 150).map(v => `<div class="rrow"><div class="top"><span>${esc(v.name)} <small style="color:var(--muted)">${esc(v.cls)}</small></span><b style="color:#A32D2D">−${v.points}</b></div>
+    <div class="meta">🚩 ${esc(v.type)} • ${esc(v.date)} • ${esc(v.by)}${v.note ? '<br>💬 ' + esc(v.note) : ''}</div>
+    <div style="text-align:left"><button class="ed" onclick="vioDel('${esc(v.id)}')">🗑️ حذف</button></div></div>`).join('') : '<div class="empty">لا توجد مخالفات</div>';
+}
+async function vioDel(id){
+  if (needNet()) return;
+  const r = await api('POST', { action: 'vDel', id }); if (!r.ok) return toast(r.error || 'خطأ');
+  toast('تم حذف المخالفة وإرجاع الدرجات ✔'); vioLoad();
+}
+function vioExport(){
+  if (!vioD) return;
+  const rows = [['التاريخ', 'الاسم', 'الصف / الشعبة', 'المخالفة', 'الخصم', 'ملاحظة', 'سجّلها']].concat(vioD.list.map(v => [v.date, v.name, v.cls, v.type, v.points, v.note, v.by]));
+  dlBlob(buildXlsx([{ name: 'المخالفات', rows }]), 'المخالفات_' + today() + '.xlsx');
+}
+function gaRemind(id){ gaPost({ action: 'gRemind', examId: id }, '').then(r => { if (r) toast(`تم إرسال تذكير إلى ${r.sent} مدرس ✔${r.unassigned && r.unassigned.length ? ` — بدون مدرس: ${r.unassigned.join('، ')}` : ''}`); }); }
 function gaSetTcopy(){ gaPost({ action: 'gSet', tcopy: $('gaTcopy').checked }, $('gaTcopy').checked ? 'يمكن للمدرسين تنزيل نسخة ✔' : 'تم منع تنزيل النسخة 🔒'); }
 let gaOrdRows = null;
 async function gaOrderPick(inp){
@@ -2767,6 +3096,9 @@ function editUser(i){
     <label>نوع الحساب</label><select id="uR" onchange="permVis()">${['مدرس', 'معاون', 'مدير', 'كاتب'].filter(r => r !== 'مدير' || role() === 'مدير').map(r => `<option${r === u.role ? ' selected' : ''}>${r}</option>`).join('')}</select>
     ${usersCanPerms ? `<div id="uPermW"><label>الصلاحيات (للمعاون والكاتب)</label><div class="subs" id="uPerm">${Object.keys(PERM_L).map(k => `<label><input type="checkbox" value="${k}"${(u.perms || (u.role === 'كاتب' ? ['exc', 'susp'] : u.role === 'معاون' ? Object.keys(PERM_L) : [])).includes(k) ? ' checked' : ''}>${PERM_L[k]}</label>`).join('')}</div></div>` : ''}
     <label>المادة (يمكن اختيار أكثر من مادة)</label><div class="subs" id="uS">${data.subjects.map(x => `<label><input type="checkbox" value="${esc(x)}"${mine.includes(x) ? ' checked' : ''}>${esc(x)}</label>`).join('')}</div>
+    <div id="uTW"><label>📚 توزيع التدريس (المادة — المرحلة — الشعب)</label><div id="uT"></div>
+      <button class="ed" type="button" style="margin-top:6px" onclick="tRowAdd()">➕ إضافة مادة/مرحلة</button>
+      <p class="hint" style="margin-top:4px">يرى المدرس في تسجيل الغياب والدرجات هذه الشعب فقط. اتركه فارغاً ليُعتمد جدول المدرس.</p></div>
     <label>${isNew ? 'كلمة المرور' : 'كلمة مرور جديدة (اختياري)'}</label>
     <div style="display:flex;gap:8px"><input id="uW" dir="ltr" autocomplete="off" placeholder="${isNew ? 'فارغ = تُولَّد تلقائياً' : 'فارغ = تبقى الحالية'}" style="flex:1"><button class="ed" type="button" onclick="$('uW').value=String(Math.floor(100000+Math.random()*900000))">🎲 توليد</button></div>
     <label style="display:flex;align-items:center;gap:8px;margin-top:12px;color:var(--ink)"><input type="checkbox" id="uA" style="width:auto"${u.active ? ' checked' : ''}> الحساب فعّال</label>
@@ -2776,18 +3108,48 @@ function editUser(i){
       <button class="ed" style="margin-right:6px" onclick="copyCred('${esc(u.user)}','${esc(u.pw || '')}')">📋 نسخ</button></p>`}
     <div class="btns" style="margin-top:12px"><button class="btn sec" onclick="closeModal()">إلغاء</button><button class="btn" onclick="saveUser(${isNew})">💾 حفظ</button></div>
   </div></div>`;
-  permVis();
+  permVis(); tRows = gsecToRows(u.gsec || {}); tRender();
+}
+/* صفوف توزيع التدريس في نافذة الحساب */
+let tRows = [];
+function gsecToRows(g){
+  const out = [];
+  Object.keys(g).forEach(sj => { const by = {}; (g[sj] || []).forEach(k => { const [gr, sc] = k.split('|'); (by[gr] = by[gr] || []).push(sc); }); Object.keys(by).forEach(gr => out.push({ subject: sj, grade: gr, secs: by[gr] })); });
+  return out;
+}
+function tRender(){
+  const el = $('uT'); if (!el) return;
+  const grades = [...new Set(data.sections.map(x => x.grade))];
+  el.innerHTML = tRows.map((r, i) => `<div class="trow">
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;width:100%"><div style="min-width:0"><select style="width:100%" onchange="tRows[${i}].subject=this.value">${data.subjects.map(x => `<option${x === r.subject ? ' selected' : ''}>${esc(x)}</option>`).join('')}</select></div>
+    <div style="min-width:0"><select style="width:100%" onchange="tRows[${i}].grade=this.value;tRows[${i}].secs=[];tRender()">${grades.map(x => `<option${x === r.grade ? ' selected' : ''}>${esc(x)}</option>`).join('')}</select></div></div>
+    <div class="subs" style="margin-top:6px">${data.sections.filter(x => x.grade === r.grade).map(x => `<label><input type="checkbox"${r.secs.includes(x.section) ? ' checked' : ''} onchange="tSec(${i},'${esc(x.section)}',this.checked)"> ${esc(x.section)}</label>`).join('')}
+    <button class="del" type="button" onclick="tRows.splice(${i},1);tRender()">حذف</button></div></div>`).join('') || '<div class="hint" style="margin:0">لا يوجد توزيع — يُعتمد جدول المدرس</div>';
+}
+function tRowAdd(){
+  const sel = [...document.querySelectorAll('#uS input:checked')].map(x => x.value);
+  tRows.push({ subject: sel[0] || data.subjects[0] || '', grade: (data.sections[0] || {}).grade || '', secs: [] }); tRender();
+}
+function tSec(i, sc, on){ const r = tRows[i]; r.secs = on ? [...new Set(r.secs.concat(sc))] : r.secs.filter(x => x !== sc); }
+function rowsToGsec(){
+  const g = {}; tRows.forEach(r => { if (!r.subject || !r.grade) return; r.secs.forEach(sc => { (g[r.subject] = g[r.subject] || []); const k = r.grade + '|' + sc; if (!g[r.subject].includes(k)) g[r.subject].push(k); }); });
+  return g;
 }
 const PERM_L = { abs: 'تعديل الغيابات (إضافة وحذف)', exc: 'الإجازات المرضية', susp: 'إضافة الفصل السلوكي', suspDel: 'حذف الفصل السلوكي', ann: 'التعاميم',
-                 stu: 'الطلاب والشعب والمواد', users: 'الحسابات', rep: 'التقارير والإنذارات', set: 'الإعدادات', beh: 'درجات السلوك (تعديل يدوي)' };
+                 stu: 'الطلاب والشعب والمواد', users: 'الحسابات', rep: 'التقارير والإنذارات', set: 'الإعدادات', beh: 'درجات الانضباط (تعديل يدوي)' };
 let usersCanPerms = false;
-function permVis(){ const w = $('uPermW'); if (w) w.classList.toggle('hidden', !['معاون', 'كاتب'].includes($('uR').value)); }
+function permVis(){ const w = $('uPermW'); if (w) w.classList.toggle('hidden', !['معاون', 'كاتب'].includes($('uR').value)); const t = $('uTW'); if (t) t.classList.toggle('hidden', $('uR').value === 'كاتب'); }
 async function saveUser(isNew){
   if (needNet()) return;
   const subject = [...document.querySelectorAll('#uS input:checked')].map(x => x.value).join('، ');
   const b = { action: 'user', isNew, user: $('uU').value.trim().toLowerCase(), name: $('uN').value.trim(), role: $('uR').value,
               subject, active: $('uA').checked, resetPw: !!($('uP') && $('uP').checked), pw: $('uW').value.trim(), grades: $('uG').checked };
   if ($('uPerm') && ['معاون', 'كاتب'].includes(b.role)) b.perms = [...document.querySelectorAll('#uPerm input:checked')].map(x => x.value);
+  if (b.role !== 'كاتب'){
+    b.gsec = rowsToGsec();
+    const sj = [...document.querySelectorAll('#uS input:checked')].map(x => x.value), extra = Object.keys(b.gsec).filter(x => !sj.includes(x));
+    if (extra.length) return toast('أضف المادة «' + extra[0] + '» إلى مواد المدرس أولاً، أو احذف سطرها من التوزيع');
+  }
   if (b.pw && !/^\S{4,20}$/.test(b.pw)) return toast('كلمة المرور من ٤ إلى ٢٠ حرفاً أو رقماً بدون مسافات');
   const r = await api('POST', b);
   if (!r.ok) return toast(r.error || 'خطأ');
@@ -2797,7 +3159,7 @@ async function saveUser(isNew){
       <div class="cred">اسم المستخدم: <b>${esc(r.user)}</b><br>كلمة المرور: <b>${esc(r.pw)}</b></div>
       <div class="btns" style="margin-top:12px"><button class="btn sec" onclick="copyCred('${esc(r.user)}','${esc(r.pw)}')">📋 نسخ</button><button class="btn" onclick="closeModal()">تم</button></div></div></div>`;
   } else { closeModal(); toast('تم حفظ التعديل ✔'); }
-  loadUsers();
+  loadUsers(); if (curSub === 'teach') teachLoad();
 }
 async function copyCred(u, p){
   const t = `تطبيق الغياب — ${schoolName()}\nاسم المستخدم: ${u}\nكلمة المرور: ${p}`;
