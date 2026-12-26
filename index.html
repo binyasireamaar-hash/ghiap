@@ -402,6 +402,9 @@ select,input,textarea{border-radius:14px!important;border-color:var(--line)!impo
 .dist div{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;font-size:11.5px;color:var(--muted)}
 .dist div i{display:block;width:100%;background:var(--soft);border-radius:8px 8px 0 0;min-height:2px}.dist div i.f{background:var(--p)}
 .dist div b{font-size:12.5px;color:var(--ink)}
+.gbar{height:10px;background:var(--soft);border-radius:10px;overflow:hidden;margin:8px 0 4px}
+.gbar i{display:block;height:100%;background:var(--gold);border-radius:10px;transition:width .4s;background-image:linear-gradient(45deg,rgba(255,255,255,.35) 25%,transparent 25%,transparent 50%,rgba(255,255,255,.35) 50%,rgba(255,255,255,.35) 75%,transparent 75%);background-size:16px 16px;animation:gbm 1s linear infinite}
+@keyframes gbm{to{background-position:16px 0}}
 </style>
 </head>
 <body>
@@ -2580,7 +2583,7 @@ async function changePw(){
 
 
 /* ===================== رسالة التحديث + التعاميم ===================== */
-const APP_VER = '2026.12g';
+const APP_VER = '2026.12i';
 function popups(){
   if (!cfg || !cfg.token) return;
   if (LS.get('seenVer', '') !== APP_VER){
@@ -3118,11 +3121,23 @@ async function giDbRun(dry){
   }
   const reqs = giDbReqs(); if (!reqs.length) return toast('اختر امتحاناً ومادة واحدة على الأقل');
   const res = [];
+  const sh = document.querySelector('#modal .sheet'); let pg = $('giProg');
+  if (sh && !pg){ pg = document.createElement('div'); pg.id = 'giProg'; pg.className = 'warn'; pg.style.marginTop = '10px'; sh.appendChild(pg); }
+  const bt = sh ? [...sh.querySelectorAll('.btns .btn')] : []; bt.forEach(x => x.disabled = true);
+  const say = (m, err) => { if (pg){ pg.innerHTML = m; pg.style.color = err ? 'var(--red)' : ''; } else toast(m.replace(/<[^>]+>/g, '')); };
+  const fail = m => { say('❌ ' + m + '<br>ما انكتب أي شي. تكدر تعيد المحاولة.', 1); bt.forEach(x => x.disabled = false); };
   for (let i = 0; i < reqs.length; i++){
-    toast(`${dry ? '⏳ فحص' : '⏳ رفع'} ${reqs[i].subject} (${i + 1} من ${reqs.length})…`);
-    const r = await api('POST', { ...reqs[i], dry }); if (!r.ok){ toast(reqs[i].subject + ': ' + (r.error || 'خطأ')); return; }
+    const pc = Math.round(i / reqs.length * 100);
+    say(`${dry ? '⏳ فحص' : '⏳ رفع'} <b>${esc(reqs[i].subject)}</b> — ${i + 1} من ${reqs.length}
+      <div class="gbar"><i style="width:${Math.max(pc, 3)}%"></i></div>
+      <div style="display:flex;justify-content:space-between;font-size:12px"><span>لا تطلع من الصفحة…</span><b>${pc}%</b></div>`);
+    let r;
+    try{ r = await Promise.race([api('POST', { ...reqs[i], dry }), new Promise((_, no) => setTimeout(() => no(new Error('timeout')), 120000))]); }
+    catch(e){ return fail(reqs[i].subject + ': ' + (e.message === 'timeout' ? 'الخادم ما ردّ خلال دقيقتين' : 'تعذّر الاتصال (' + esc(e.message || e) + ')')); }
+    if (!r || !r.ok){ return fail(reqs[i].subject + ': ' + esc((r && r.error) || 'خطأ من الخادم')); }
     if (typeof r.matched !== 'number') return srvOld('الرفع غير متاح: سكربت المدرسة قديم. حدّث السكربت (New version) ثم أعد المحاولة.');
     res.push({ s: reqs[i].subject, r });
+    if (i === reqs.length - 1) say(`✔ اكتمل — ${reqs.length} من ${reqs.length}<div class="gbar"><i style="width:100%"></i></div>`);
   }
   if (!dry){ closeModal(); toast(`تم رفع ${res.reduce((a, x) => a + (x.r.wrote || 0), 0)} درجة لـ ${res.length} مادة ✔`); gaLoad(); return; }
   const miss = [...new Set(res.flatMap(x => x.r.missing))], newEx = [...new Set(res.flatMap(x => (x.r.existing || []).map(n => x.s + ': ' + n)))];
