@@ -1425,10 +1425,13 @@ function hmRecOf(day, p){
 }
 function renderHome(){
   if (!data || !$('hmCard')) return;
-  const day = new Date().getDay(), school = SCHOOL_DAYS.includes(day), cur = school ? currentPeriod() : null;
+  const day = new Date().getDay(), hol = holidayToday(), school = SCHOOL_DAYS.includes(day) && !hol, cur = school ? currentPeriod() : null;
   const e = cur ? ttEntry(day, cur.p) : null;
   let h = '';
-  if (cur && e){
+  if (!school){
+    h = `<div class="r1"><span>${hol ? '🎉 عطلة رسمية' : '🌴 عطلة نهاية الأسبوع'}</span><span></span></div>
+      <div class="sj" style="font-size:26px">${hol ? esc(hol.name) : 'اليوم عطلة'}</div><div class="cl">لا يوجد تسجيل غياب اليوم</div>`;
+  } else if (cur && e){
     const r = hmRecOf(day, cur.p);
     h = `<div class="r1"><span>الدرس ${ORD[cur.p] || cur.p}، الآن</span><span><bdi dir="ltr">${esc(cur.start)}</bdi> - <bdi dir="ltr">${esc(cur.end)}</bdi></span></div>
       <div class="sj">${esc(e.subject || '—')}</div><div class="cl">${esc(e.grade)}، شعبة ${esc(e.section)}</div>
@@ -1455,7 +1458,7 @@ function renderHome(){
     else if (past) st = '<span class="stt" style="color:var(--p)">لم يُسجّل</span>';
     else st = `<span class="stt fu">${isToday ? 'لم يحن بعد' : ''}</span>`;
     return `<div class="hmRow${nowP ? ' now' : r || past ? '' : ' fut'}" ${isToday ? `onclick="recEnter(${t.p},ttEntry(${day},${t.p}))"` : ''}><span class="pn">${t.p}</span>
-      <div class="cls"><b>${esc(e.grade.split(' ')[0])} ${esc(e.section)}${e.subject ? ' • ' + esc(e.subject) : ''}</b><span><bdi dir="ltr">${esc(t.start)}</bdi></span></div>${st}</div>`;
+      <div class="cls"><b>${esc(String(e.grade || '').split(' ')[0])} ${esc(e.section || '')}${e.subject ? ' • ' + esc(e.subject) : ''}</b><span><bdi dir="ltr">${esc(t.start)}</bdi></span></div>${st}</div>`;
   }).join('') : `<div class="empty" style="padding:18px">لا توجد دروس بجدولك ${hmDay === day ? 'اليوم' : 'يوم ' + DAYN[hmDay]}. أضف جدولك من «جدولي» حتى تظهر هنا.</div>`;
 }
 function remind(msg){
@@ -1981,9 +1984,11 @@ function lockWin(){
 }
 function hm(m){ return String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0'); }
 function holidayToday(){ const d = today(); return ((data && data.holidays) || []).find(h => d >= h.from && d <= h.to); }
-function isLocked(){ if (holidayToday()) return true; const w = lockWin(); if (!w) return false; const n = nowMins(); return n < w.open || n >= w.close; }
+function isWeekend(){ return !SCHOOL_DAYS.includes(new Date().getDay()); }
+function isLocked(){ if (holidayToday() || isWeekend()) return true; const w = lockWin(); if (!w) return false; const n = nowMins(); return n < w.open || n >= w.close; }
 function lockMsg(){
   const h = holidayToday(); if (h) return `🎉 اليوم عطلة رسمية: ${h.name} — لا يوجد تسجيل غياب`;
+  if (isWeekend()) return '🌴 اليوم عطلة نهاية الأسبوع (الجمعة / السبت) — لا يوجد تسجيل غياب';
   const w = lockWin(); if (!w) return '';
   return nowMins() < w.open ? `🔒 التسجيل يفتح الساعة ${hm(w.open)}` : `🔒 انتهى وقت التسجيل لليوم (أُغلق ${hm(w.close)}). الإرسال يبقى متاحاً`;
 }
@@ -2749,6 +2754,13 @@ async function grSend(){
   LS.del ? LS.del(grKey(e.id, sec)) : localStorage.removeItem(grKey(e.id, sec));
   toast(`تم إرسال ${r.count} درجة ✔`); grLoad();
 }
+// السكربت القديم يرجّع «تم» لأي طلب ما يعرفه — فالميزات الجديدة تتوقف إذا السكربت أقدم من v32
+function srvNew(){ return !!(data && data.sv >= 32); }
+function needSrv(){ if (srvNew()) return false; srvOld('هذه الميزة تحتاج تحديث سكربت المدرسة (Apps Script ← New version). باقي التطبيق يعمل عادي.'); return true; }
+function srvOld(msg){
+  $('modal').innerHTML = `<div class="overlay" onclick="if(event.target===this)closeModal()"><div class="sheet"><h3>⚠️ تنبيه</h3><p style="line-height:1.9">${esc(msg)}</p>
+    <div class="btns"><button class="btn" onclick="closeModal()">حسناً</button></div></div></div>`;
+}
 /* ===== إرسال كل الشعب + طلب التعديل لأكثر من شعبة ===== */
 function grMySecs(e){ return e ? data.sections.filter(x => x.grade === e.grade && (!e.secs || e.secs.includes(x.section))).map(x => x.section) : []; }
 function grEditable(e, sec){
@@ -2794,6 +2806,19 @@ async function grSendAll(){
   const r = await api('POST', { action: 'gSubmitAll', examId: e.id, sections });
   closeModal();
   if (!r.ok){ if (r.section){ $('grSec').value = r.section; grRender(); } return toast(r.error || 'خطأ'); }
+  // حماية: إذا السيرفر ما رجّع عدد الدرجات فهو سكربت قديم ولم يحفظ شيئاً — لا نمسح المسودات
+  if (typeof r.count !== 'number' || typeof r.sections !== 'number'){
+    // سكربت قديم: نرسل كل شعبة لحالها (الطريقة القديمة)، والمسودة ما تنمسح إلا للشعبة اللي انحفظت فعلاً
+    let n = 0, done = 0, err = '';
+    for (const x of L){
+      const q = await api('POST', { action: 'gSubmit', examId: e.id, section: x.sec, marks: x.marks });
+      if (q.ok && typeof q.count === 'number'){ n += q.count; done++; localStorage.removeItem(grKey(e.id, x.sec)); }
+      else { err = 'شعبة ' + x.sec + ': ' + (q.error || 'لم تُحفظ'); break; }
+    }
+    grLoad(); grM = null;
+    if (err) return srvOld(`أُرسلت ${done} من ${L.length} شعب. ${err}. باقي الدرجات محفوظة كمسودة على جهازك.`);
+    return toast(`تم إرسال ${n} درجة لـ ${done} شعب ✔`);
+  }
   L.forEach(x => LS.del ? LS.del(grKey(e.id, x.sec)) : localStorage.removeItem(grKey(e.id, x.sec)));
   toast(`تم إرسال ${r.count} درجة لـ ${r.sections} شعب ✔`); grLoad(); grM = null;
 }
@@ -2808,12 +2833,14 @@ function grTab(k){
   if (k !== 'in') gmLoad();
 }
 async function gmLoad(force){
+  if (!srvNew()){ ['gmBox', 'gsBox'].forEach(id => $(id).innerHTML = '<div class="card"><div class="empty">هذه الميزة تحتاج تحديث سكربت المدرسة — أخبر الإدارة.</div></div>'); return; }
   if (grM && !force){ gmRenderAll(); return; }
   if (needNet()) return;
   ['gmBox', 'gsBox'].forEach(id => $(id).innerHTML = '<div class="empty">⏳</div>');
   try{
     const r = await api('GET', { action: 'gMine' });
     if (!r.ok){ ['gmBox', 'gsBox'].forEach(id => $(id).innerHTML = `<div class="empty">${esc(r.error || 'خطأ')}</div>`); return; }
+    if (!Array.isArray(r.exams)){ ['gmBox', 'gsBox'].forEach(id => $(id).innerHTML = '<div class="card"><div class="empty">هذه الميزة تحتاج تحديث سكربت المدرسة — أخبر الإدارة.</div></div>'); return; }
     grM = r; if (!gmSel || !r.exams.some(e => e.id === gmSel)) gmSel = r.exams.length ? r.exams[r.exams.length - 1].id : null;
     gmRenderAll();
   }catch(e){ ['gmBox', 'gsBox'].forEach(id => $(id).innerHTML = '<div class="empty">تعذر الاتصال</div>'); }
@@ -2880,7 +2907,7 @@ async function grReqSend(){
   const reason = $('grReason').value.trim(); if (!reason) return toast('اكتب السبب');
   if (needNet()) return;
   const sections = [...document.querySelectorAll('#grReqSecs input:checked')].map(x => x.value); if (!sections.length) return toast('اختر شعبة واحدة على الأقل');
-  const e = grExamObj(), r = await api('POST', { action: 'gRequest', examId: e.id, sections, reason });
+  const e = grExamObj(), r = await api('POST', { action: 'gRequest', examId: e.id, sections, section: sections[0], reason });
   closeModal(); if (!r.ok) return toast(r.error || 'خطأ'); toast('تم إرسال الطلب للإدارة ✔'); grLoad();
 }
 
@@ -2891,6 +2918,7 @@ async function gaLoad(){
   $('gaSubj').innerHTML = (data.subjects || []).map(x => `<label><input type="checkbox" value="${esc(x)}">${esc(x)}</label>`).join('');
   $('gaGrades').innerHTML = gradesList().map(x => `<label><input type="checkbox" value="${esc(x)}">${esc(x)}</label>`).join('');
   giListRender();
+  if (!srvNew() && !$('srvWarn')) $('giList').insertAdjacentHTML('beforebegin', '<div id="srvWarn" class="warn">⚠️ سكربت المدرسة قديم: الرفع من الملف، والإظهار للمدرسين، وفتح الشعب، تحتاج تحديث السكربت (New version).</div>');
   const gs0 = $('giSubj').value; $('giSubj').innerHTML = (data.subjects || []).map(x => `<option>${esc(x)}</option>`).join(''); if (gs0) $('giSubj').value = gs0;
   $('gaExams').innerHTML = $('gaReqs').innerHTML = '<div class="empty">⏳</div>';
   try{
@@ -2930,8 +2958,8 @@ async function gaCreate(){
   const c = $('gaClose').value; const r = await gaPost({ action: 'gExam', name, subjects, grades, max: +$('gaMax').value || 100, closeAt: c ? c.replace('T', ' ') : '' }, '');
   if (r){ toast(`تم فتح الإدخال (${r.made})${r.skipped ? ` — تجاوزت ${r.skipped} مادة لا تخص المرحلة` : ''} ✔`); $('gaName').value = ''; }
 }
-function gaShow(ids, show){ gaPost({ action: 'gShow', ids: String(ids).split(','), show }, show ? 'صارت الدرجات ظاهرة للمدرسين (كل مدرس مادته) ✔' : 'تم الإخفاء عن المدرسين'); }
-function gaUnlock(examId, section, open){ gaPost({ action: 'gUnlock', examId, section, open }, open ? 'فُتحت الشعبة للتعديل عند المدرس ✔' : 'تم قفل التعديل 🔒'); }
+function gaShow(ids, show){ if (needSrv()) return; gaPost({ action: 'gShow', ids: String(ids).split(','), show }, show ? 'صارت الدرجات ظاهرة للمدرسين (كل مدرس مادته) ✔' : 'تم الإخفاء عن المدرسين'); }
+function gaUnlock(examId, section, open){ if (needSrv()) return; gaPost({ action: 'gUnlock', examId, section, open }, open ? 'فُتحت الشعبة للتعديل عند المدرس ✔' : 'تم قفل التعديل 🔒'); }
 function gaToggle(ids, open){ gaPost({ action: 'gToggle', ids: String(ids).split(','), open }, open ? 'تم فتح الإدخال ✔' : 'تم غلق الإدخال 🔒'); }
 function gaDecide(id, approve){ gaPost({ action: 'gDecide', id, approve }, approve ? 'تمت الموافقة — الشعبة مفتوحة للمدرس ✔' : 'تم الرفض'); }
 function gaSaveMsg(){ gaPost({ action: 'gMsg', text: $('gaMsg').value.trim() }, 'تم حفظ الرسالة ✔'); }
@@ -2955,7 +2983,7 @@ function giListRender(){
       ${g.map(x => `<div class="mrow"><span class="nm">${esc(x.subject)} • ${esc(x.grade)}</span><span style="font-size:13px">${x.all.rate === null ? '—' : 'نجاح <b style="color:var(--green)">' + x.all.rate + '%</b>'} • ممتحن ${x.all.exam}</span></div>`).join('')}
       <div class="btns" style="margin-top:8px"><button class="btn sec" onclick="giShow('${esc(n)}',${!sh})">${sh ? '🙈 إخفاء عن المدرسين' : '👁️ إظهار للمدرسين'}</button><button class="btn sec" onclick="giDel('${esc(n)}')">🗑️ حذف</button></div></details>`; }).join('');
 }
-function giShow(name, show){ gaPost({ action: 'gImpShow', name, show }, show ? 'درجات الملف ظاهرة للمدرسين (كل مدرس مادته) ✔' : 'تم الإخفاء'); }
+function giShow(name, show){ if (needSrv()) return; gaPost({ action: 'gImpShow', name, show }, show ? 'درجات الملف ظاهرة للمدرسين (كل مدرس مادته) ✔' : 'تم الإخفاء'); }
 function giDel(name){
   $('modal').innerHTML = `<div class="overlay" onclick="if(event.target===this)closeModal()"><div class="sheet"><h3>🗑️ حذف «${esc(name)}» المرفوع؟</h3>
     <p class="hint">يُحذف ما رُفع من الملف فقط، ودرجات المدرسين ما تتأثر.</p>
@@ -3027,6 +3055,7 @@ async function giDbRun(dry){
   for (let i = 0; i < reqs.length; i++){
     toast(`${dry ? '⏳ فحص' : '⏳ رفع'} ${reqs[i].subject} (${i + 1} من ${reqs.length})…`);
     const r = await api('POST', { ...reqs[i], dry }); if (!r.ok){ toast(reqs[i].subject + ': ' + (r.error || 'خطأ')); return; }
+    if (typeof r.matched !== 'number') return srvOld('الرفع غير متاح: سكربت المدرسة قديم. حدّث السكربت (New version) ثم أعد المحاولة.');
     res.push({ s: reqs[i].subject, r });
   }
   if (!dry){ closeModal(); toast(`تم رفع ${res.reduce((a, x) => a + (x.r.wrote || 0), 0)} درجة لـ ${res.length} مادة ✔`); gaLoad(); return; }
@@ -3042,7 +3071,7 @@ async function giDbRun(dry){
     <div class="btns" style="margin-top:12px"><button class="btn sec" onclick="closeModal()">إلغاء</button><button class="btn" onclick="giDbRun(false)">✅ تأكيد الرفع</button></div></div></div>`;
 }
 async function giPick(inp){
-  const f = inp.files[0]; inp.value = ''; if (!f) return;
+  const f = inp.files[0]; inp.value = ''; if (!f) return; if (needSrv()) return;
   toast('⏳ جارٍ قراءة الملف…');
   let rows; try{ rows = await readXlsx(await f.arrayBuffer(), 'DB'); }catch(e){ return toast('تعذّرت قراءة الملف — يجب أن يكون بصيغة .xlsx'); }
   const N = x => nz(x).replace(/\s+/g, '');
@@ -3080,6 +3109,7 @@ async function giRun(dry){
   const b = giReq(dry); if (!b.cols.length) return toast('اختر امتحاناً واحداً على الأقل');
   toast(dry ? '⏳ جارٍ الفحص…' : '⏳ جارٍ الرفع…');
   const r = await api('POST', b); if (!r.ok) return toast(r.error || 'خطأ');
+  if (typeof r.matched !== 'number') return srvOld('الرفع غير متاح: سكربت المدرسة قديم. حدّث السكربت (New version) ثم أعد المحاولة.');
   if (!dry){ closeModal(); toast(`تم رفع ${r.wrote} درجة ✔`); gaLoad(); return; }
   $('modal').innerHTML = `<div class="overlay" onclick="if(event.target===this)closeModal()"><div class="sheet"><h3>👀 معاينة الرفع</h3>
     <div class="meta">${esc(b.subject)} • ${b.cols.map(esc).join('، ')}</div>
